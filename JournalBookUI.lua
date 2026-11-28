@@ -3364,7 +3364,27 @@ local function PageControls()
     for _, region in ipairs(PageRegions()) do
         if region and region:IsShown() then MimezuPad.Collect(region, out) end
     end
+    -- (the line at the bottom: the book's own children, beside the pages)
+    if state.view == "journal" and not state.wizard then
+        for _, c in ipairs({book.noteDate, book.write, book.retell}) do
+            if c and c:IsShown() and c:IsEnabled() then out[#out + 1] = c end
+        end
+    end
     return out
+end
+-- (a map, a picture or a lore note over the page: the ring waits under it)
+local function PadOver()
+    local card = _G.CompanionJournalDeathCard
+    return (A.LoreNoteIsOpen and A.LoreNoteIsOpen()) or (card and card:IsShown())
+        or (A.RoadMap and A.RoadMap.IsOpen()) or false
+end
+-- The ring follows padInPage, and leaves while something is over the page.
+local function PadSync()
+    local pad = book and book.pad
+    if not pad then return end
+    local want = book.padInPage and not PadOver()
+    if want and not book.padEntered then book.padEntered = true; pad:Enter(book)
+    elseif not want and book.padEntered ~= false then book.padEntered = false; pad:Leave() end
 end
 local function PadColumns()
     local leftCol, rightCol = {}, {}
@@ -3376,8 +3396,9 @@ local function PadColumns()
     local columns = {}
     if #leftCol > 0 then columns[#columns + 1] = {name = "left", list = leftCol} end
     if state.view == "people" or state.view == "npcs" then columns[#columns + 1] = {name = "list"} end
-    if #PageControls() > 0 then columns[#columns + 1] = {name = "page"} end
     if #rightCol > 0 then columns[#columns + 1] = {name = "right", list = rightCol} end
+    -- (last, so every hop between the bookmarks stays as it was)
+    if #PageControls() > 0 then columns[#columns + 1] = {name = "page"} end
     return columns
 end
 local function PadColumn()
@@ -3409,12 +3430,15 @@ local function ShowFocus()
     if pad then
         if column.name == "page" then
             -- (a book button turned the page under the ring: it starts again at the top)
-            if book.padInPage then pad:Rescope() else book.padInPage = true; pad:Enter(book) end
+            local was = book.padInPage and book.padEntered
+            book.padInPage = true
+            PadSync()
+            if was and book.padEntered then pad:Rescope() end
             return
-        else
-            -- (on the bookmarks: no ring, no legend; also right after the book opens)
-            book.padInPage = nil; pad:Leave()
         end
+        -- (on the bookmarks: no ring, no legend; also right after the book opens)
+        book.padInPage = nil
+        PadSync()
     end
     if column.list then
         state.padRow = math.max(1, math.min(state.padRow or 1, #column.list))
@@ -3512,13 +3536,26 @@ do
     -- it hands the D-pad, A and B to MimezuPad (no catcher of its own), unless a map, a
     -- picture or a lore note is over the page; every other button stays the book's.
     local RING = {PADDUP = true, PADDDOWN = true, PADDLEFT = true, PADDRIGHT = true, PAD1 = true, PAD2 = true}
-    local function Over()
-        local card = _G.CompanionJournalDeathCard
-        return (A.LoreNoteIsOpen and A.LoreNoteIsOpen()) or (card and card:IsShown())
-            or (A.RoadMap and A.RoadMap.IsOpen()) or false
+    -- (back to the bookmarks: the page is the last column)
+    local function OutOfPage()
+        if not StepColumn(-1) then StepColumn(1) end
+        ShowFocus()
     end
     local function Press(button)
-        if book.pad and book.padInPage and RING[button] and not Over() and book.pad:Press(button) then return end
+        local pad = book.pad
+        if pad then
+            -- (another window has the pad now: the book leaves this press alone)
+            if pad.HasPad and not pad:HasPad() then return end
+            -- (the page emptied under the ring: back on the bookmarks, the press is theirs)
+            if book.padInPage and #PageControls() == 0 then book.padInPage = nil; ShowFocus() end
+            PadSync()
+            if book.padInPage and RING[button] and not PadOver() then
+                -- (the page's press is the ring's, whatever it answers: never the bookmarks' unseen row)
+                if not pad:Press(button) and button == "PAD2" then OutOfPage() end
+                if C_Timer then C_Timer.After(0, PadSync) end
+                return
+            end
+        end
         A.BookPad(button)
     end
     local function Popup()
@@ -3526,14 +3563,16 @@ do
             if f and f:IsShown() then return f end
         end
     end
+    local function Catch(on)
+        if InCombatLockdown and InCombatLockdown() then return end
+        book:EnableGamePadButton(on and book:IsShown() and PadOn() or false)
+    end
     local function AttachPad()
         book.pad = MimezuPad.Attach(book, {
             catcher = false,
-            -- (B in the page: back to the bookmarks beside it)
             back = function()
                 if not book.padInPage then return false end
-                if not StepColumn(-1) then StepColumn(1) end
-                ShowFocus()
+                OutOfPage()
                 return true
             end,
             -- (off the page's side: the bookmarks that way)
@@ -3545,9 +3584,13 @@ do
             end,
             controls = function() return book.padInPage and PageControls() or {} end,
             popup = Popup,
+            staticPopups = {"COMPANIONJOURNAL_TAKE_KEY"},
             busy = function() return A.Keys and A.Keys.Listening and A.Keys.Listening() or false end,
-            footer = {book.footer, "LEFT", 0, 0},
-            words = {PAD3 = "Atlas", PAD4 = "Add"},
+            -- (under the book: the footer holds the line you write)
+            footer = {book, "BOTTOMLEFT", 24, -22},
+            -- (a newer window on top has the pad: the book's own catcher lets go too)
+            onTake = function() Catch(true) end,
+            onRelease = function() Catch(false) end,
         })
     end
     local function Hook()
@@ -3566,7 +3609,7 @@ do
         end)
         book:HookScript("OnHide", function()
             book:EnableGamePadButton(false)
-            if book.padInPage then book.padInPage = nil; if book.pad then book.pad:Leave() end end
+            book.padInPage = nil; book.padEntered = nil
         end)
         if book:IsShown() then book:EnableGamePadButton(PadOn()) end
     end

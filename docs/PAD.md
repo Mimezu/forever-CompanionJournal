@@ -8,9 +8,11 @@ Kept as today: D-pad up/down the bookmark column, left/right the next column; A 
 L1/R1 turn pages (Companions/NPCs: the list's pages); L2/R2 the journal before/after; X opens or
 closes the Atlas; Y Add someone; B: lore note > picture card > map > wizard > back to the journal > close.
 In the page column B first goes back to the bookmarks; X/Y/L1/R1/L2/R2 stay the book's there.
-New: a **page** column between the two bookmark columns (D-pad right from the left marks, left from
-the right ones), as the Companions list already is. Inside it the library's ring moves spatially;
-D-pad off the page's edge goes back to the bookmark column. B in the page column leaves it first.
+New: a **page** column after the last one (D-pad right from the right-hand marks), so every old hop
+stays. Inside it the library's ring moves spatially over the page and the line at the bottom (Today,
+Write, Retell); off its left edge, or B, goes back to the bookmarks. While a map, a picture or a lore
+note is over the page the ring leaves and the book's buttons work; it comes back after. An empty page
+hands the focus back to the bookmarks. The legend sits under the book.
 
 | View | Page column (library ring) | L2/R2 | X / Y / R3 |
 |---|---|---|---|
@@ -35,8 +37,9 @@ Edit boxes (name, note, search) are never in the ring (library rule): the keyboa
 
 ## How it is wired (MimezuPad v2)
 The book keeps its own catcher. `MimezuPad.Attach(book, {catcher = false, ...})`; in the page column
-the book calls `pad:Press(button)` for the D-pad, A and B, after `pad:Enter(book)`; `pad:Leave()` on
-the bookmarks. `controls` (the page's frames), `edge` (off the side: the bookmarks), `back`, `popup`,
+the book calls `pad:Press(button)` for the D-pad, A and B (its answer is final there), after
+`pad:Enter(book)`; `pad:Leave()` on the bookmarks. `pad:HasPad()` false: the book ignores the press;
+`onTake` / `onRelease` switch the book's own catcher (out of combat). `staticPopups`: the take-key question. `controls` (the page's frames), `edge` (off the side: the bookmarks), `back`, `popup`,
 `busy` (a key being set). Settings choices carry `padNudge` (one stop: the chosen value).
 
 ## Where the book differs from the contract (unchanged; for the user)
@@ -44,6 +47,7 @@ the bookmarks. `controls` (the page's frames), `edge` (off the side: the bookmar
 - L1/R1 turn pages, not tabs (the bookmarks are the book's tabs, reached by D-pad).
 - X opens the Atlas and Y adds someone: window-wide, not the row's second action / menu.
 - On only when `C_GamePad.IsEnabled()`; no per-press `SetPropagateKeyboardInput`, so presses it
-  ignores (Start, L3) may not reach the game (unchecked in game); does not let go in combat. No legend. `CLAUDE.md` still says "X settings, LT/RT the card": outdated.
-- What the library's own catcher would have given (not taken tonight, for the user): letting go
-  of the pad in combat, and passing on the buttons the book does not use.
+  ignores (Start, L3) may not reach the game (unchecked in game). The legend shows only on the page. `CLAUDE.md` still says "X settings, LT/RT the card": outdated.
+- Changed tonight by the review (findings 2, 5): the book now lets go of the pad in a fight and
+  while a newer window has it (`onRelease`, `HasPad`), and takes it back after. Still not passed
+  on: the buttons the book does not use.
