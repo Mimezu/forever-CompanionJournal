@@ -53,12 +53,31 @@ end
 
 A.DeathShot = A.MomentShot
 
+-- Pictures of the road (2026-11-28): a campfire, a first visit to a land, now and then a place
+-- discovered. Always Frame Gambit's clean screenshot (no interface), never in combat or dead,
+-- and the discoveries at most one every half hour. Shown from the Atlas's marks.
+A.defaults.sceneShots = true
+local SCENE_GAP = 30 * 60
+local lastScene = 0
+function A.SceneShot(kind)
+    if not A.db or A.db.sceneShots == false or not Helper() then return nil end
+    if type(FrameGambit_CleanScreenshot) ~= "function" then return nil end
+    if InCombatLockdown and InCombatLockdown() then return nil end
+    if UnitIsDeadOrGhost and UnitIsDeadOrGhost("player") then return nil end
+    local now = time and time() or nil
+    if not now then return nil end
+    if kind == "explore" and now - lastScene < SCENE_GAP then return nil end
+    if not pcall(FrameGambit_CleanScreenshot) then return nil end
+    lastScene = now
+    return now
+end
+
 -- Your own moments with a card (deaths, levels), and one by its time.
 local function MyJournal()
     local me = A.SelfPerson and A.SelfPerson()
     return me and me.journal or {}
 end
-local CARDS = {death = true, mylevel = true}
+local CARDS = {death = true, mylevel = true, campfire = true, first = true, explore = true}
 function A.DeathEntry(t)
     for _, e in ipairs(MyJournal()) do
         if CARDS[e.k] and e.t and math.abs(e.t - t) <= 2 then return e end
@@ -111,7 +130,11 @@ function A.OpenDeathCard(death, owner)
     card:ClearAllPoints(); card:SetPoint("CENTER", owner or UIParent, "CENTER", 0, -8)
     -- (the cause, in the book's words: "Fell to a vampiric duskbat")
     local killer = entry.d
+    local Model = A.RoadModel
     local cause = entry.k == "mylevel" and ("Level " .. tostring(entry.d))
+        or entry.k == "campfire" and "A campfire"
+        or entry.k == "first" and (Model and Model.FirstWords and Model.FirstWords(entry) or "A first")
+        or entry.k == "explore" and (entry.d and ("Found " .. tostring(entry.d)) or "A new place")
         or killer and ("Fell to " .. (entry.a and "a " or "") .. killer)
         or (entry.env == "FALLING" and "Fell from a height") or (entry.env == "DROWNING" and "Drowned")
         or (entry.env == "FIRE" or entry.env == "LAVA") and "Burned" or (death.text) or "Fell"
@@ -177,7 +200,10 @@ function A.DeathLinks(text, day)
             if e.k == "death" and (e.w == nil or e.w == "you") and type(e.d) == "string" and e.d ~= "" and e.t then
                 deaths[#deaths + 1] = {t = e.t, name = e.d:lower()}
             elseif e.k == "mylevel" and e.shot and e.d and e.t then
-                deaths[#deaths + 1] = {t = e.t, name = "level " .. tostring(e.d), whole = true}
+                -- (the book says "level 42" or "level forty-two": either is the level's mention)
+                local spelled = A.JournalWords and tonumber(e.d) and A.JournalWords(tonumber(e.d))
+                deaths[#deaths + 1] = {t = e.t, name = "level " .. tostring(e.d), whole = true,
+                    alt = spelled and spelled ~= tostring(e.d) and ("level " .. spelled) or nil}
             end
         end
     end
@@ -192,6 +218,7 @@ function A.DeathLinks(text, day)
     for _, e in ipairs(deaths) do
         local lower, name = text:lower(), e.name
         local at = lower:find(name, from, true)
+        if not at and e.alt then name = e.alt; at = lower:find(name, from, true) end
         local opens, shuts, hopens, hshuts, rshuts
         while at do
             -- (not inside {n:...} markup or an existing |H...|h link)
@@ -205,7 +232,8 @@ function A.DeathLinks(text, day)
             local hshut = LastBefore(hshuts, 6, at)
             if hshut == 0 then hshut = LastBefore(rshuts, 4, at) end
             -- ("level 2" is not the start of "level 21")
-            local whole = not e.whole or not lower:sub(at + #name, at + #name):match("%d")
+            -- ("level 2" is not "level 21"; "level forty" is not "level forty-two")
+            local whole = not e.whole or not lower:sub(at + #name, at + #name):match("[%d%-]")
             if whole and open <= shut and hopen <= hshut then break end
             at = lower:find(name, at + 1, true)
         end

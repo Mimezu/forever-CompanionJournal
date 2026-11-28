@@ -152,6 +152,8 @@ local function First(key, entry)
     firsts[key] = Now()
     local possible, start = entry.gate or (entry.d == "tier" and TIER_GATE[entry.c]) or POSSIBLE[entry.d], StartLevel()
     entry.gate = nil
+    -- (a first visit to a land: its picture, DeathShots.lua)
+    if entry.scene then entry.scene = nil; entry.shot = A.SceneShot and A.SceneShot("zone") end
     -- A journal begun before level 10 saw it all: every first is sure. Begun
     -- later, a first is sure only above its level gate (a mount at 40...).
     if possible and start and start >= 10 and start > possible then entry.u = true end
@@ -183,7 +185,7 @@ local function ZoneFirsts(zone, current)
     for _, entry in ipairs(Journal() or {}) do
         if entry.k == "play" and entry.z == zone and entry ~= current then return end
     end
-    First("zone:" .. zone, {d = "zone", z = zone})
+    First("zone:" .. zone, {d = "zone", z = zone, scene = true})
 end
 
 -- Voyages: crossing to another continent ------------------------------------------
@@ -897,7 +899,7 @@ local function InfoMessage(errorType, message)
         if place and not InStretch("taxi", "d", place) then Add({k = "taxi", d = place}) end
     elseif name == "ERR_ZONE_EXPLORED" or name == "ERR_ZONE_EXPLORED_XP" or (name == nil and area) then
         area = Text(area) or SubZone() or Zone()
-        if area and not InStretch("explore", "d", area) then Add({k = "explore", d = area}) end
+        if area and not InStretch("explore", "d", area) then Add({k = "explore", d = area, shot = A.SceneShot and A.SceneShot("explore")}) end
     elseif Text(spell) and (name == nil or name == "ERR_LEARN_SPELL_S" or name == "ERR_LEARN_ABILITY_S") then
         Learned(nil, spell)
     end
@@ -1570,7 +1572,7 @@ local fireAt = setmetatable({}, {__mode = "k"})
 function A.SelfCampfire()
     if not A.SelfJournalOn() or not stretch or fireAt[stretch] then return end
     fireAt[stretch] = true
-    Add({k = "campfire"})
+    Add({k = "campfire", shot = A.SceneShot and A.SceneShot("campfire")})
 end
 
 -- Seeding: your journal starts with what your journals with people know --------

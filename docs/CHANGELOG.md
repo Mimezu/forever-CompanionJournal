@@ -1,5 +1,11 @@
 # Companion Journal: changes
 
+## 1.57.0 (2026-11-28)
+
+- Level-up pictures show even when the chapter says the level in words ("level forty-two") or sums levels up; a picture with no mention goes at the chapter's end
+- Pictures of the road, without interface (Frame Gambit's clean screenshot, never in combat): each campfire, a first visit to a land, and now and then a place found (at most one each half hour). Click the campfire or the first's mark on the Atlas for its card. Setting: "Pictures of campfires and new places"
+- Gamepad: D-pad moves along the bookmarks (left/right to the other side, or the Companions/NPCs list), A opens; LT/RT the journal before or after; X opens or closes the Atlas; Y adds someone; B goes back. On the Atlas: D-pad picks a day, A opens it; on a day, LB/RB the day before or after, D-pad from mark to mark, A its picture or play
+
 ## 1.56.0 (2026-11-24)
 
 - Your book, after a read of all of it:

@@ -204,6 +204,8 @@ local MARKS = {
     hearth = function(e) return "hearth", "Hearthstone" .. (e.d and (" to " .. e.d) or "") end,
     voyage = function(e) return "voyage", "By " .. (e.d or "ship") .. (e.to and (" to " .. e.to) or "") end,
     first = function(e) return "first", M.FirstWords(e) end,
+    -- (a place discovered is a mark only with its picture)
+    explore = function(e) if e.shot then return "first", "Found " .. tostring(e.d or "a new place") end end,
     rez = function(e) return "rez", "Raised" .. (e.by and (" by " .. e.by) or "") end,
 }
 M.MARKS = MARKS
@@ -336,13 +338,13 @@ function M.Build(journal, day, character, companionKey)
         local how = e.t and DayOf(e.t) == day and MARKS[e.k]
         if how and (e.k ~= "death" or e.w == nil or e.w == "you") and Inside(e.t) and (e.k ~= "rest" or RealRest(model, e.t)) then
             local kind, text = how(e)
-            local at = M.PlaceAt(model, e.t)
+            local at = kind and M.PlaceAt(model, e.t)
             if not at then
                 local map = M.ZoneId(e.z)
                 if map then at = {map = map, x = 0.5, y = 0.5, guess = true} end
             end
-            if at then
-                model.marks[#model.marks + 1] = {kind = kind, text = text, t = e.t, map = at.map, x = at.x, y = at.y, guess = at.guess}
+            if kind and at then
+                model.marks[#model.marks + 1] = {kind = kind, text = text, t = e.t, map = at.map, x = at.x, y = at.y, guess = at.guess, shot = e.shot}
             end
         end
     end

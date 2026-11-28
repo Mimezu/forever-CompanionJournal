@@ -169,14 +169,28 @@ local function DayParagraphs(person, day, mode, voice, ctx)
             -- (a moment with a picture, a death or a level: a small photo after the
             -- paragraph that mentions it; DeathShots.lua)
             if A.MomentPicture then
+                local shown = {}
                 for i = #paragraphs, 1, -1 do
                     local p = paragraphs[i]
                     local at = i + 1
                     for t in (p.text or ""):gmatch("|Hcjdeath:(%d+)|h") do
                         local path = A.MomentPicture(tonumber(t))
-                        if path then table.insert(paragraphs, at, {photo = path, t = tonumber(t)}); at = at + 1 end
+                        if path then table.insert(paragraphs, at, {photo = path, t = tonumber(t)}); at = at + 1; shown[tonumber(t)] = true end
                     end
                 end
+                -- (a moment the chapter tells without its own words, "two levels came, and I was
+                -- level 42": its picture after the last paragraph all the same, in time order)
+                local rest = {}
+                for _, scene in ipairs(person and person.self and day.scenes or {}) do
+                    for _, e in ipairs(scene.entries or {}) do
+                        if e.shot and e.t and (e.k == "mylevel" or e.k == "death") and not shown[e.t] then
+                            local path = A.MomentPicture(e.t)
+                            if path then shown[e.t] = true; rest[#rest + 1] = {photo = path, t = e.t} end
+                        end
+                    end
+                end
+                table.sort(rest, function(x, y) return x.t < y.t end)
+                for _, photo in ipairs(rest) do paragraphs[#paragraphs + 1] = photo end
             end
             for _, quote in ipairs(story.quotes) do paragraphs[#paragraphs + 1] = {quote = quote.text, entries = quote.entries} end
         end

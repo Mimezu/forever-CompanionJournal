@@ -2314,6 +2314,7 @@ local function FillLabelledMarks()
             action = function() state.view = "settings"; A.RefreshBook() end},
     }
     local count = 0
+    book.padMarks = {}
     local height = book:GetHeight()
     -- (tucked 4 px under the window's metal border, which sits inside the frame's edge)
     local rim = book.legacyBorder or book
@@ -2370,6 +2371,7 @@ local function FillLabelledMarks()
             -- (below the border's level, so the metal covers the tucked end)
             mark:SetFrameLevel(book:GetFrameLevel())
             mark:Show()
+            book.padMarks[#book.padMarks + 1] = {mark = mark, left = left, journal = list == journals, chosen = item.chosen, title = item.title}
             y = y - 32
         end
     end
@@ -2420,9 +2422,11 @@ local function FillBookmarks()
             chosen = state.view == "settings", utility = true, action = function() state.view = "settings"; A.RefreshBook() end},
     }
     local count = 0
+    book.padMarks = {}
     local function Place(item, y)
         count = count + 1
         local mark = Bookmark(count)
+        book.padMarks[#book.padMarks + 1] = {mark = mark, left = false, journal = not item.utility, chosen = item.chosen, title = item.title}
         mark:ClearAllPoints(); mark:SetPoint("TOPLEFT", book, "TOPRIGHT", -2, y)
         mark.title, mark.tip, mark.action = item.title, item.tip, item.action
         if item.class and A.SetPersonClassIcon and item.title ~= "My journal" then
@@ -3306,18 +3310,6 @@ local function FocusRows()
     end
     return list
 end
-local function ShowFocus()
-    local rows = FocusRows()
-    for _, row in ipairs(book.rows) do row.focus:Hide() end
-    if book.manager then for _, row in ipairs(book.manager.listUI.pools.button or {}) do row.focus:Hide() end end
-    if book.npcManager then for _, row in ipairs(book.npcManager.listUI.pools.button or {}) do row.focus:Hide() end end
-    if state.focus ~= "page" then
-        state.focusRow = math.max(1, math.min(state.focusRow or 1, #rows))
-        local row = rows[state.focusRow]
-        if row then row.focus:Show() end
-    end
-    if book.pageFocus then book.pageFocus:SetShown(state.focus == "page") end
-end
 local function Scroll(page, delta)
     if page and page.turn then page.turn(delta > 0 and 1 or -1); return end
     local scroll = page and page.scroll
@@ -3325,20 +3317,123 @@ local function Scroll(page, delta)
     local range = scroll:GetVerticalScrollRange() or 0
     scroll:SetVerticalScroll(math.max(0, math.min(range, (scroll:GetVerticalScroll() or 0) + delta)))
 end
+-- The gamepad (2026-11-28): the bookmarks are the way around. D-pad up/down move along a
+-- column of them (a gold wash on the one in hand), left/right go to the column on that side
+-- (on the Companions or NPCs page, the list sits between the two); A opens. LB/RB turn
+-- pages, LT/RT go to the journal before or after, X opens or closes the Atlas, Y adds
+-- someone, B goes back (a card, a map, a page) and at last closes. On a map, RoadMap's own
+-- buttons come first (Map.Pad).
+local function PadFocusOn(entry)
+    local mark = entry and entry.mark
+    if not mark then return end
+    if not mark.padFocus then
+        mark.padFocus = mark:CreateTexture(nil, "OVERLAY", nil, 7)
+        mark.padFocus:SetAllPoints()
+        mark.padFocus:SetColorTexture(1, 0.82, 0, 0.35)
+        if mark.padFocus.SetBlendMode then mark.padFocus:SetBlendMode("ADD") end
+    end
+    mark.padFocus:Show()
+end
+local function PadColumns()
+    local leftCol, rightCol = {}, {}
+    for _, entry in ipairs(book.padMarks or {}) do
+        if entry.mark:IsShown() then
+            if entry.left then leftCol[#leftCol + 1] = entry else rightCol[#rightCol + 1] = entry end
+        end
+    end
+    local columns = {}
+    if #leftCol > 0 then columns[#columns + 1] = {name = "left", list = leftCol} end
+    if state.view == "people" or state.view == "npcs" then columns[#columns + 1] = {name = "list"} end
+    if #rightCol > 0 then columns[#columns + 1] = {name = "right", list = rightCol} end
+    return columns
+end
+local function PadColumn()
+    local columns = PadColumns()
+    for i, column in ipairs(columns) do if column.name == state.padCol then return column, i, columns end end
+    -- (the first time: the journals' column, on the open one)
+    for i, column in ipairs(columns) do
+        if column.list and column.list[1] and column.list[1].journal then
+            state.padCol = column.name
+            state.padRow = 1
+            for n, entry in ipairs(column.list) do if entry.chosen then state.padRow = n end end
+            return column, i, columns
+        end
+    end
+    state.padCol = columns[1] and columns[1].name
+    return columns[1], 1, columns
+end
+local function ShowFocus()
+    for _, entry in ipairs(book.padMarks or {}) do if entry.mark.padFocus then entry.mark.padFocus:Hide() end end
+    for _, row in ipairs(book.rows) do row.focus:Hide() end
+    if book.manager then for _, row in ipairs(book.manager.listUI.pools.button or {}) do row.focus:Hide() end end
+    if book.npcManager then for _, row in ipairs(book.npcManager.listUI.pools.button or {}) do row.focus:Hide() end end
+    if book.pageFocus then book.pageFocus:Hide() end
+    if not PadOn() then return end
+    local column = PadColumn()
+    if not column then return end
+    if column.list then
+        state.padRow = math.max(1, math.min(state.padRow or 1, #column.list))
+        PadFocusOn(column.list[state.padRow])
+    else
+        local rows = FocusRows()
+        state.focusRow = math.max(1, math.min(state.focusRow or 1, #rows))
+        if rows[state.focusRow] then rows[state.focusRow].focus:Show() end
+    end
+end
+-- The journals in their order on the bookmarks, and the open one's place.
+local function PadJournals()
+    local list, at = {}, nil
+    for _, entry in ipairs(book.padMarks or {}) do
+        if entry.journal and entry.mark:IsShown() then
+            list[#list + 1] = entry
+            if entry.chosen then at = #list end
+        end
+    end
+    return list, at
+end
+local function PadTool(title)
+    for _, entry in ipairs(book.padMarks or {}) do
+        if entry.title == title and entry.mark.action then return entry.mark.action end
+    end
+end
 function A.BookPad(button)
     if button == "PAD2" and A.LoreNoteIsOpen and A.LoreNoteIsOpen() then A.CloseLoreNote(); return end
     if not book or not book:IsShown() then return end
-    if button == "PADDLEFT" then state.focus = "contents"
-    elseif button == "PADDRIGHT" then state.focus = "page"
-    elseif button == "PADDUP" or button == "PADDDOWN" then
+    -- (a picture's card over the book or the map: A or B puts it away)
+    local card = _G.CompanionJournalDeathCard
+    if card and card:IsShown() and (button == "PAD1" or button == "PAD2") then card:Hide(); return end
+    if button == "PAD3" then
+        local Map = A.RoadMap
+        if Map and Map.IsOpen() then Map.Close()
+        else local open = PadTool("Atlas"); if open then open() end end
+        ShowFocus()
+        return
+    end
+    if A.RoadMap and A.RoadMap.Pad and A.RoadMap.Pad(button) then return end
+    local column, index, columns = PadColumn()
+    if button == "PADDUP" or button == "PADDDOWN" then
         local step = button == "PADDUP" and -1 or 1
-        if state.focus == "page" then
-            Scroll(book.rightPage:IsShown() and book.rightPage or book.panel:IsShown() and book.panel or book.cardHost, step * 40)
+        if column and column.list then
+            local n = math.max(1, #column.list)
+            state.padRow = ((state.padRow or 1) - 1 + step) % n + 1
         else
             state.focusRow = (state.focusRow or 1) + step
         end
+    elseif button == "PADDLEFT" or button == "PADDRIGHT" then
+        local nextColumn = columns and columns[(index or 1) + (button == "PADDLEFT" and -1 or 1)]
+        if nextColumn then
+            state.padCol = nextColumn.name
+            if nextColumn.list then
+                state.padRow = 1
+                for n, entry in ipairs(nextColumn.list) do if entry.chosen then state.padRow = n end end
+            end
+        end
     elseif button == "PAD1" then
-        if state.focus ~= "page" then
+        if column and column.list then
+            local entry = column.list[state.padRow or 1]
+            local action = entry and entry.mark.action
+            if action then action() end
+        else
             local row = FocusRows()[state.focusRow or 1]
             local click = row and row:GetScript("OnClick")
             if click then click(row) end
@@ -3351,14 +3446,14 @@ function A.BookPad(button)
     elseif button == "PADLSHOULDER" then A.BookTurn(-1)
     elseif button == "PADRSHOULDER" then A.BookTurn(1)
     elseif button == "PADLTRIGGER" or button == "PADRTRIGGER" then
-        -- (a companion's card, on the Companions page)
-        local person = state.view == "journal" and state.key and A.People[state.key]
-        if person and not person.npc then A.OpenPersonCard(state.key) end
+        local list, at = PadJournals()
+        if #list > 0 then
+            local step = button == "PADLTRIGGER" and -1 or 1
+            local nextEntry = list[(((at or 1) - 1 + step) % #list) + 1]
+            if nextEntry and nextEntry.mark.action then nextEntry.mark.action() end
+        end
     elseif button == "PAD4" then
         AddSomeone()
-    elseif button == "PAD3" then
-        state.view = state.view == "settings" and "journal" or "settings"
-        A.RefreshBook()
     end
     ShowFocus()
 end

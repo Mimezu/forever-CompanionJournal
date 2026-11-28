@@ -474,6 +474,7 @@ function A.BuildBookWorldSettings(section, category, ui)
         Check("roadRecord", "Record the road", "For the maps; about 25 KB an evening")
         Check("roadSounds", "Sounds when a road replays")
         Check("deathShots", "Pictures of deaths and levels", "Needs Frame Gambit and WoW Helper")
+        Check("sceneShots", "Pictures of campfires and new places", "Needs Frame Gambit and WoW Helper")
     elseif category == "adding" then
         Group("Groups")
         Check("peopleAutoGroup", "Remember groupmates as acquaintances")

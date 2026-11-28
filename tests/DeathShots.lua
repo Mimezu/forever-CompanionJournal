@@ -72,4 +72,24 @@ WowHelperShotsLarge = {[clock] = "not a table"}
 check(A.ShotLarge(clock) == nil, "a broken entry is no picture")
 WowHelperShotsLarge = nil
 check(A.ShotLarge(clock) == nil, "an older helper: no large copies")
+-- 7. A level said in words is the level's mention too ("level forty-two"; not "level forty").
+A.JournalWords = function(n) return ({[40] = "forty", [42] = "forty-two"})[n] or tostring(n) end
+WowHelperShots = {}
+local words = {scenes = {{entries = {{k = "mylevel", d = 42, t = 500, shot = 500}, {k = "mylevel", d = 40, t = 450, shot = 450}}}}}
+local said = A.DeathLinks("I was level forty by noon, and level forty-two by night.", words)
+check(said:find("|Hcjdeath:500|h|cff7d1c0alevel forty-two|r|h", 1, true), "a level in words is linked")
+check(said:find("|Hcjdeath:450|h|cff7d1c0alevel forty|r|h by", 1, true), "level forty, not the start of forty-two")
+-- 8. Pictures of the road: clean, out of combat, a place found at most every half hour.
+local taken = 0
+FrameGambit_CleanScreenshot = function() taken = taken + 1 end
+A.db.sceneShots = true
+check(A.SceneShot("campfire") ~= nil and taken == 1, "a campfire's picture")
+check(A.SceneShot("explore") == nil and taken == 1, "a place found right after: none")
+InCombatLockdown = function() return true end
+check(A.SceneShot("campfire") == nil and taken == 1, "in combat: none")
+InCombatLockdown = nil
+clock = clock + 1801
+check(A.SceneShot("explore") ~= nil and taken == 2, "half an hour on: a place found")
+A.db.sceneShots = false
+check(A.SceneShot("campfire") == nil, "off: none")
 print("DeathShots: " .. checks .. " checks passed")

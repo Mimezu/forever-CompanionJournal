@@ -858,7 +858,8 @@ local function Make()
         -- anywhere else, play or pause)
         Map.Hover()
         local item = state.hoverItem
-        if item and item.mark and (item.mark.kind == "death" or item.mark.kind == "level") and A.OpenDeathCard
+        -- (a death or a level, and any mark with its picture: a campfire, a first, a place found)
+        if item and item.mark and (item.mark.kind == "death" or item.mark.kind == "level" or item.mark.shot) and A.OpenDeathCard
             and A.HasShots and A.HasShots() then
             if state.playing then Stop() end
             A.OpenDeathCard(item.mark, sheet)
@@ -1278,6 +1279,65 @@ function Map.OpenAtlas(person)
     Sound("page")
 end
 function Map.IsOpen() return sheet and sheet:IsShown() or false end
+-- The gamepad (2026-11-28), while a map is open over the book (JournalBookUI's A.BookPad asks
+-- first). In the Atlas: D-pad left/right choose a day (its date shown), A opens it. On a day:
+-- LB/RB the day before or after, D-pad left/right from mark to mark (the replay goes there),
+-- A opens the mark's card (a death, a level, a picture) or plays, B closes. -> handled.
+local function PadTip(text)
+    if not GameTooltip or not sheet then return end
+    GameTooltip:SetOwner(sheet, "ANCHOR_NONE")
+    GameTooltip:ClearAllPoints(); GameTooltip:SetPoint("BOTTOM", sheet, "TOP", 0, 6)
+    GameTooltip:SetText(text, 1, 0.9, 0.7)
+    GameTooltip:Show()
+end
+function Map.Pad(button)
+    if not Map.IsOpen() then return false end
+    if button == "PAD2" then
+        if GameTooltip then GameTooltip:Hide() end
+        if not state.atlas and state.atlasPerson then Map.OpenAtlas(state.atlasPerson) else Map.Close() end
+        return true
+    end
+    if state.atlas then
+        local days = state.atlasDays or {}
+        if #days == 0 then return false end
+        if button == "PADDLEFT" or button == "PADDRIGHT" or button == "PADLSHOULDER" or button == "PADRSHOULDER" then
+            local step = (button == "PADDLEFT" or button == "PADLSHOULDER") and -1 or 1
+            state.padDay = math.max(1, math.min(#days, (state.padDay or #days + (step > 0 and 0 or 1)) + step))
+            PadTip(Map.DayTitle(days[state.padDay]) .. "   (A: open)")
+            return true
+        elseif button == "PAD1" then
+            local day = days[state.padDay or #days]
+            if GameTooltip then GameTooltip:Hide() end
+            if day then Map.OpenDay(state.atlasPerson or state.person, day) end
+            return true
+        end
+        return false
+    end
+    if button == "PADLSHOULDER" or button == "PADRSHOULDER" then
+        state.padMark = nil
+        Map.Step(button == "PADLSHOULDER" and -1 or 1)
+        return true
+    elseif button == "PADDLEFT" or button == "PADDRIGHT" then
+        local marks = state.model and state.model.marks or {}
+        if #marks == 0 then return true end
+        local step = button == "PADDLEFT" and -1 or 1
+        state.padMark = math.max(1, math.min(#marks, (state.padMark or (step > 0 and 0 or #marks + 1)) + step))
+        local mark = marks[state.padMark]
+        if state.playing then Stop() end
+        Map.SetTime(mark.t, true, true)
+        local open = (mark.kind == "death" or mark.kind == "level" or mark.shot) and A.HasShots and A.HasShots()
+        PadTip(date("%H:%M", mark.t) .. "  " .. (mark.text or "") .. (open and "   (A: picture)" or ""))
+        return true
+    elseif button == "PAD1" then
+        local marks = state.model and state.model.marks or {}
+        local mark = state.padMark and marks[state.padMark]
+        if mark and (mark.kind == "death" or mark.kind == "level" or mark.shot) and A.OpenDeathCard and A.HasShots and A.HasShots() then
+            A.OpenDeathCard(mark, sheet)
+        elseif state.playing then Stop() else Map.Play() end
+        return true
+    end
+    return false
+end
 function Map.IsAtlas() return Map.IsOpen() and state.atlas == true end
 function Map.Close() if sheet then sheet:Hide() end end
 
