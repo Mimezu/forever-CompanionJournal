@@ -3761,6 +3761,8 @@ W.compose = {
     foldChapter = {"Besides all this, {we} saw to {count} smaller {tasks}{where}.", "That day there {were} also {count} smaller {tasks}{where}, and {we} saw to {them}."},
     crossFold = {", and {we} saw to {count} {tasks} there."},
     foldGiversOnly = {"{We} saw to {count} {tasks} for {givers} there.", "There {we} saw to {count} {tasks} for {givers}."},
+    -- (a stay the chapter tells none of the work of: where it was, no count; 2026-11-28)
+    stayWorkPlace = {"{We} found plenty of work in {place}, and saw it done.", "{We} spent a good while at work in {place}."},
     foldPlaceOnly = {"In {place}, {we} saw to {count} {tasks}.", "{We} saw to {count} {tasks} in {place}."},
     journeyDoneToo = {"In {zone} {we} finished the rest of what {we} had come for."},
     journeyDone = {"In {far} {we} found the work {we} had come for, and saw it done."},

@@ -1,0 +1,1685 @@
+local _, A = ...
+-- The Riverglades (WoW Forever 1.60.1): the zone's own stages, told from the quest facts that
+-- Lore Forever keeps (Interface/AddOns/LoreForever/Data/Z_riverglades.lua, text adapted from
+-- warcraft.wiki.gg under CC BY-SA, used for facts only, never its sentences) and the givers and
+-- turn-ins of QuestieDB's Forever data (MyMapIsRich). Written 2026-11-28 after a five-hour
+-- evening there was told as one clause. Curated, not exhaustive. Load after
+-- LoreForeverStories.lua (TOC).
+--
+-- Each exact stage has two why and two after lines with different focus or shape, and a
+-- character's side (pov: an act for grouped lines and two lines of the moment). Titles shared
+-- by several stages get a conservative fallback that never finishes the chain. Another pack
+-- that already has a quest ID or title wins (see the end).
+local L = A.Lore
+if not (L and L.RegisterStoryPack) then return end
+local P = {setting = "Forever",
+    sources = {"Interface/AddOns/LoreForever/Data/Z_riverglades.lua (facts only, CC BY-SA 4.0)",
+        "Interface/AddOns/MyMapIsRich/Plus/Data/Quests.lua (QuestieDB Forever: givers, turn-ins, objectives)"},
+    quests = {}, questIDs = {}, zones = {}, threads = {}}
+local function q(id, title, zone, level, thread, importance, why1, why2, after1, after2, shared, refs)
+    local v = {title = title, zone = zone, level = level, thread = "rg_" .. thread, importance = importance,
+        setting = "Forever", why = {why1, why2}, after = {after1, after2}, source = {"LoreForever quest:" .. id}}
+    for _, ref in ipairs(refs or {}) do v.source[#v.source + 1] = ref end
+    P.questIDs[id] = v
+    if not shared then P.quests[title] = v end
+    return v
+end
+local function fallback(title, zone, thread, ids, w1, w2, a1, a2)
+    P.quests[title] = {zone = zone, thread = "rg_" .. thread, importance = 3, setting = "Forever",
+        why = {w1, w2}, after = {a1, a2}, source = {"LoreForever quests " .. ids}}
+end
+
+-- Sources: LoreForever Data\Z_riverglades.lua (Z_tanaris.lua for 95144, Z_arathi.lua for 95143,
+-- Z_undercity.lua for 97884), facts only; givers/turn-ins from QuestieDB (MyMapIsRich Plus\Data\Quests.lua).
+-- Thread keys below are passed to q() as written (t1_...); labels use the brief's rg_t1_<key> form.
+
+---------------------------------------------------------------- Friz Frazzlespark's deliveries
+q(95144, "Overseas Delivery", "Tanaris", 38, "friz", 4,
+    "Innkeeper Fizzgrimble in {p:Gadgetzan} had a sealed crate for Friz Frazzlespark at {p:Powderfuse Port}, across the sea. It was not to be opened, tilted or shaken on the way.",
+    "A ship from {p:Steamwheedle Port} usually carried travellers east across the sea to the {p:Riverglades}. Fizzgrimble's crate was bound for a goblin named Friz Frazzlespark on the far shore.",
+    "The crate reached Friz Frazzlespark at {p:Powderfuse Port} still sealed. Friz asked the courier to turn around before looking inside.",
+    "Whatever Fizzgrimble had packed stayed a surprise. Friz Frazzlespark opened the crate at {p:Powderfuse Port} only once the courier's back was turned.",
+    false, {"LoreForever quest:95144 (wiki: in-game quest text)", "QuestieDB 95144 (Innkeeper Fizzgrimble to Friz Frazzlespark)"})
+q(95062, "Frazzlespark's Crate", "Riverglades", 36, "friz", 2,
+    "Friz Frazzlespark had a package for Old Krom'rosh at {p:Rog'mar}, just west of the docks. It had to go quickly and carefully, and Friz gave no reason why.",
+    "Old Krom'rosh of {p:Rog'mar} was waiting on a crate from the goblin Friz Frazzlespark. Friz wanted it carried with care and kept the reason to himself.",
+    "The crate reached Old Krom'rosh at {p:Rog'mar}. He said dealings of this kind served the goals of his people.",
+    "Friz Frazzlespark's package was in the hands of Old Krom'rosh. Such dealings, Krom'rosh said, helped them accomplish their goals.",
+    true, {"LoreForever quest:95062 (wiki: in-game quest text)", "QuestieDB 95062 (Friz Frazzlespark to Krom'rosh)"})
+q(93976, "The Goblin Trader", "Riverglades", 36, "friz", 2,
+    "Kreza Darkthorn of {p:Rog'mar} had forged a blade with Gur'dok. It was meant for an acquaintance at the docks east of the outpost, a trader known across the Kingdoms and beyond.",
+    "A debt stood between Kreza Darkthorn and a goblin at the docks east of {p:Rog'mar}. Kreza sent a blade she had made with Gur'dok to settle it.",
+    "The blade reached Friz Frazzlespark at {p:Powderfuse Port}, along with Kreza's word that she and Friz were even.",
+    "Friz Frazzlespark took Kreza's blade as a delivery made on behalf of the Horde. Kreza had sent word that the two traders were now even.",
+    false, {"LoreForever quest:93976 (wiki: in-game quest text)", "QuestieDB 93976 (Kreza Darkthorn to Friz Frazzlespark)"})
+
+---------------------------------------------------------------- Fimbo's cafe
+q(95254, "WANTED: Trapclaw", "Riverglades", 42, "fimbo", 2,
+    "A huge crab called Trapclaw crawled under the docks of {p:Powderfuse Port}. It stole bait and cut fishing lines, and a poster asked for its pincer.",
+    "Fimbo Greasemitz, who ran a cafe on the water, wanted crab meat. Trapclaw's pincer would do, and he had butter and a secret spice blend in mind for it.",
+    "Trapclaw's pincer went to Fimbo Greasemitz. The bait and fishing lines under the docks were safe from the crab now.",
+    "Fimbo Greasemitz had his crab meat at last. He meant to cook Trapclaw's pincer with butter and his secret spice blend.",
+    false, {"LoreForever quest:95254 (wiki: in-game quest text)", "QuestieDB 95254 (WANTED! poster to Fimbo Greasemitz)"})
+q(95121, "A Taste of the Sea", "Riverglades", 40, "fimbo", 2,
+    "Every day the cafe of Fimbo Greasemitz served roasted boar and fish. The goblin wanted to try a seafood stew for a change.",
+    "A new stew at {p:Powderfuse Port} needed murloc eyes and Sand Crawler meat. Fimbo Greasemitz said both could be found on the nearby beaches.",
+    "Fimbo Greasemitz had his murloc eyes and Sand Crawler meat. His cafe on the water could serve something besides boar and fish.",
+    "With ingredients from the beaches in hand, Fimbo could try his seafood stew. The daily menu of boar and fish was about to change.",
+    false, {"LoreForever quest:95121 (wiki: in-game quest text)", "QuestieDB 95121 (Fimbo Greasemitz)"})
+
+---------------------------------------------------------------- Whizzbuzz and the Eastsea pirates
+q(95120, "WANTED: Old Rot-Chum", "Riverglades", 42, "eastsea", 3,
+    "Local fishermen called it Old Rot-Chum, an aggressive murloc of the southern waters. It attacked rowboats and other small vessels near the murloc islands.",
+    "Wharfmaster Whizzbuzz of {p:Powderfuse Port} offered to pay for proof that Old Rot-Chum was dead. The murloc had been attacking small boats in the waters to the south.",
+    "Proof of Old Rot-Chum's death reached Wharfmaster Whizzbuzz, and he paid what he had promised for it.",
+    "Old Rot-Chum was dead. The rowboats around the murloc islands had one less murloc to fear.",
+    false, {"LoreForever quest:95120 (wiki: in-game quest text)", "QuestieDB 95120 (WANTED! poster to Wharfmaster Whizzbuzz)"})
+q(95118, "Saltwater Savages", "Riverglades", 41, "eastsea", 2,
+    "Wharfmaster Whizzbuzz had heard enough complaints about murlocs from sailors, fishermen and his own children. He still had a port to run.",
+    "Murloc warriors and oracles crowded {p:Eastwind Shore}, north of {p:Powderfuse Port}. The wharfmaster wanted them thinned for a little peace.",
+    "The murlocs on {p:Eastwind Shore} were fewer. Whizzbuzz expected more to come back soon, but hoped for some peace until then.",
+    "Whizzbuzz got a little quiet from the complaints of his sailors and children. He did not think the murlocs were gone for good.",
+    false, {"LoreForever quest:95118 (wiki: in-game quest text)", "QuestieDB 95118 (Wharfmaster Whizzbuzz; Murloc Warrior, Murloc Oracle)"})
+q(95119, "Unfriendly Competition", "Riverglades", 43, "eastsea", 3,
+    "The Eastsea crew sank ships and stole cargo, and every loss cost Wharfmaster Whizzbuzz money. Their buccaneers and musketeers were the ones closest to his port.",
+    "Pirates of the Eastsea crew roamed {p:Eastwind Shore}, north of {p:Powderfuse Port}. Whizzbuzz called them bloodthirsty and wanted the nearest of them dealt with first.",
+    "The Eastsea buccaneers and musketeers closest to Whizzbuzz's docks were cut down on {p:Eastwind Shore}.",
+    "Whizzbuzz had fewer pirates on his doorstep, though the rest of the Eastsea crew was still out there.",
+    false, {"LoreForever quest:95119 (wiki: in-game quest text)", "QuestieDB 95119 (Wharfmaster Whizzbuzz; Eastsea Buccaneer, Eastsea Musketeer)"})
+q(95122, "Unchecked Expansion", "Riverglades", 44, "eastsea", 3,
+    "The Eastsea pirates had ransacked {p:Windstead}, carried off its plunder and burned it to the ground. Wharfmaster Whizzbuzz feared they would push farther inland.",
+    "{p:Windstead} had been founded long ago by people who escaped {p:Sunnyglade}. Now it lay in ashes, and the Eastsea raiders and bombardiers who burned it were still nearby.",
+    "The raiders and bombardiers around burned {p:Windstead} were fewer. Whizzbuzz hoped it would keep the pirates from pushing inland.",
+    "The Eastsea pirates lost many of their own near the ruins of {p:Windstead}. Their push inland was checked for now.",
+    false, {"LoreForever quest:95122 (wiki: in-game quest text)", "QuestieDB 95122 (Wharfmaster Whizzbuzz; Eastsea Raider, Eastsea Bombardier)", "LorePlaces.lua place:sunnyglade (survivors founded Windstead)"})
+q(95123, "A Blast Ye Scurvy Dogs!", "Riverglades", 44, "eastsea", 3,
+    "Whizzbuzz wanted the Eastsea ships gone, so the pirates could not flee for reinforcements. He believed their gunpowder was stored near the freshly demolished {p:Windstead}.",
+    "Powder kegs were said to lie near the ruins of {p:Windstead}. Wharfmaster Whizzbuzz wanted them, and he would explain his plan once they were his.",
+    "The Eastsea powder kegs reached Wharfmaster Whizzbuzz. He had a plan for them, and it involved the pirates' own ships.",
+    "Whizzbuzz now held the gunpowder the pirates had stored by {p:Windstead}. He meant to turn it against their ships.",
+    false, {"LoreForever quest:95123 (wiki: in-game quest text)", "QuestieDB 95123 (Wharfmaster Whizzbuzz)"})
+q(95124, "Admiral Lamora", "Riverglades", 45, "eastsea", 5,
+    "Admiral Lamora sailed on one of the Eastsea boats northeast of {p:Powderfuse Port}. His plundering had cost Wharfmaster Whizzbuzz a fortune.",
+    "Whizzbuzz wanted Admiral Lamora dead and his loot brought back. If the pirate's stash was locked, the wharfmaster guessed Lamora carried the key.",
+    "Admiral Lamora was dead, and his loot went back to Whizzbuzz. The wharfmaster admitted he had doubted Lamora's hunter would come back alive.",
+    "With Lamora's plunder in hand, Whizzbuzz recovered some of his losses. He owed a favour now, he said, and might call on that help again.",
+    false, {"LoreForever quest:95124 (wiki: in-game quest text)", "QuestieDB 95124 (Wharfmaster Whizzbuzz; Admiral Lamora 257861)"}).highlight = {
+    "Admiral Lamora, whose plundering had cost Whizzbuzz a fortune, was dead aboard his own boat.",
+    "Lamora's loot went back to Wharfmaster Whizzbuzz, who had doubted anyone sent after the admiral would return."}
+q(95165, "See Ya, Scallywags!", "Riverglades", 44, "eastsea", 5,
+    "Wharfmaster Whizzbuzz turned the stolen gunpowder into timed charges. One had to go into the hull of each of the three Eastsea boats, right beside the cannons.",
+    "The Eastsea pirates still had three boats off the coast. Whizzbuzz, who admitted he once made a less honest living, knew exactly how to sink them.",
+    "Timed charges sat in the hulls of all three Eastsea boats, beside the cannons. The pirates who burned {p:Windstead} had no ship left to flee in.",
+    "Whizzbuzz's charges were planted on every Eastsea boat, and the wharfmaster was ready to set them off. His old, less honest trade had found a better use.",
+    false, {"LoreForever quest:95165 (wiki: in-game quest text)", "QuestieDB 95165 (Wharfmaster Whizzbuzz)"}).highlight = {
+    "Charges went into the hulls of all three Eastsea boats, and Whizzbuzz was ready to blow them.",
+    "The pirates who burned {p:Windstead} lost their way out to sea to the wharfmaster's gunpowder."}
+
+---------------------------------------------------------------- Argo's sea monster
+q(95260, "Terrors From the Deep", "Riverglades", 42, "argo", 3,
+    "A hide painted in fish guts and squid ink showed a long-necked monster rising from the waves. A sailor at {p:Powderfuse Port} might know what it was.",
+    "Someone had painted a sea monster on a hide by the murloc islands. If the beast was real, the people who sailed these waters would know it.",
+    "The painted hide reached Argo Brinewhistle, a fisherman at {p:Powderfuse Port}. He had seen the long-necked beast himself.",
+    "Argo Brinewhistle recognised the monster on the painted hide. He had seen something like it near the islands from his boat.",
+    false, {"LoreForever quest:95260 (wiki: in-game quest text)", "QuestieDB 95260 (Painted Hide to Argo Brinewhistle)"})
+q(95261, "It Takes Guts", "Riverglades", 42, "argo", 3,
+    "Argo Brinewhistle had seen a long-necked monster near the islands from his boat. Nobody believed him, he said, because they took him for a drunkard.",
+    "To catch his monster, Argo needed bait. Beast entrails would do, along with Rotflesh mushrooms from a cave by {p:Windstead}.",
+    "Argo had his beast entrails and Rotflesh mushrooms. The bait for the long-necked monster could now be made.",
+    "With bait gathered from the beasts and the cave by {p:Windstead}, Argo meant to catch his monster and make the doubters believe.",
+    false, {"LoreForever quest:95261 (wiki: in-game quest text)", "QuestieDB 95261 (Argo Brinewhistle)"})
+q(95267, "The Monster Surfaces", "Riverglades", 42, "argo", 5,
+    "Fresh wreckage floated near the murloc islands, where the painted hide had been found. Argo Brinewhistle wanted his Big Ball o' Bait thrown in there.",
+    "Argo wanted the sea monster's head as a decoration for his boat. The Big Ball o' Bait was meant to draw the long-necked beast up out of the water.",
+    "The long-necked monster rose for the bait by the murloc islands and died there. Argo Brinewhistle got its head for his boat.",
+    "Argo's sea monster had been real after all. Its head was his to put on his boat, proof for everyone who had doubted the fisherman.",
+    false, {"LoreForever quest:95267 (wiki: in-game quest text)", "QuestieDB 95267 (Argo Brinewhistle)"}).highlight = {
+    "The long-necked sea monster rose for the bait at the murloc islands and was killed.",
+    "Argo Brinewhistle, the fisherman nobody had believed, now had the monster's head to decorate his boat."}
+
+---------------------------------------------------------------- Neza Bloodsnout's hunts (Rog'mar)
+q(96103, "A Feast for Buzzards", "Riverglades", 38, "neza", 2,
+    "A battered skeleton lay on the plains of the {p:Riverglades}, its bones marked by teeth and claws. Neza Bloodsnout, a hunter at {p:Rog'mar}, might read the marks.",
+    "Nothing on the picked carcass showed who the victim had been. The skull, at least, could go to a hunter at {p:Rog'mar} for judgment.",
+    "The skull reached Neza Bloodsnout at {p:Rog'mar}, and she set to reading its tooth and claw marks.",
+    "The skull from the picked carcass went to Neza Bloodsnout, a hunter who knew how to read such marks.",
+    true, {"LoreForever quest:96103 (wiki: in-game quest text)", "QuestieDB 96103 (Picked Carcass to Neza Bloodsnout)"})
+q(96104, "Song of the Strider", "Riverglades", 39, "neza", 3,
+    "Neza Bloodsnout read the marks on the skull as a lion's, likely the leader of a nearby pride. She offered first claim on the hunt.",
+    "To draw the lion out, Neza needed a tallstrider beak. She could shape it into a whistle that sounded like a wounded tallstrider.",
+    "Neza had her tallstrider beak and could make her whistle. The cry of a wounded tallstrider would be the lure for the pride's leader.",
+    "With the beak in hand, Neza could shape the call she wanted. The hunt for the lion drew closer.",
+    true, {"LoreForever quest:96104 (wiki: in-game quest text)", "QuestieDB 96104 (Neza Bloodsnout)"})
+q(96105, "King of the Wild Plains", "Riverglades", 41, "neza", 5,
+    "Neza Bloodsnout had made the Tallstrider Call. Blown on the hill south of {p:Rog'mar}, where the lions lived, it would bring out the leader of the pride.",
+    "By Neza Bloodsnout's reading of the bones, a pride leader had made the kill on the plains. The lion lived on the hill to the south, and Neza wanted its hide.",
+    "The pride's leader came to the Tallstrider Call on the hill and died there. Its hide went back to Neza Bloodsnout at {p:Rog'mar}.",
+    "The lion that ruled the hill south of {p:Rog'mar} was dead. Neza Bloodsnout had its hide, and the hunt she had offered was over.",
+    true, {"LoreForever quest:96105 (wiki: in-game quest text)", "QuestieDB 96105 (Neza Bloodsnout)"}).highlight = {
+    "The leader of the lion pride answered the Tallstrider Call on the hill south of {p:Rog'mar} and was killed.",
+    "Neza Bloodsnout had the lion's hide, the end of the hunt that began with a skull on the plains."}
+q(96107, "Feathers for Fletching", "Riverglades", 40, "neza", 2,
+    "Neza Bloodsnout made her arrows by hand and trusted her own work. Coarse feathers from the plains buzzards suited her fletching.",
+    "Arrows at {p:Rog'mar} needed vanes to fly true. The buzzards on the plains carried the coarse feathers Neza Bloodsnout used.",
+    "Neza Bloodsnout had her buzzard feathers. The arrows she made by hand at {p:Rog'mar} would fly true.",
+    "The plains buzzards gave up their coarse feathers, and Neza had fletching enough for her next arrows.",
+    false, {"LoreForever quest:96107 (wiki: in-game quest text)", "QuestieDB 96107 (Neza Bloodsnout)"})
+q(96108, "Poison Tips", "Riverglades", 40, "neza", 2,
+    "Neza Bloodsnout wanted Glade Viper venom to coat her arrows. Poison made an arrow deadlier, though it ruined the meat.",
+    "The vipers lived by the pools south of {p:Rog'mar}. Their venom could kill whoever gathered it carelessly, Neza warned.",
+    "Neza had her Glade Viper venom. Her arrows would strike harder now, at the cost of the meat.",
+    "Venom from the vipers by the southern pools reached Neza Bloodsnout, ready to coat her arrows.",
+    false, {"LoreForever quest:96108 (wiki: in-game quest text)", "QuestieDB 96108 (Neza Bloodsnout)"})
+
+---------------------------------------------------------------- the Horde at Rog'mar
+q(95882, "WANTED: Scoutmaster Vargas", "Riverglades", 43, "rogmar", 5,
+    "Neza Bloodsnout had already taken one of Scoutmaster Vargas's eyes, but the human got away. His Alliance scouts now held a small island northeast of {p:Rog'mar}.",
+    "Scoutmaster Vargas's scouting made it hard for the Horde to track Alliance movements. He knew Neza Bloodsnout was hunting him, and she wanted his other eye.",
+    "Scoutmaster Vargas was dead, and Neza Bloodsnout had his other eye. She said the {p:Riverglades} were safer for the Horde now.",
+    "Neza Bloodsnout took the news of Vargas's death with one regret. She had wished he would live on blind after all he had seen.",
+    false, {"LoreForever quest:95882 (wiki: in-game quest text)", "QuestieDB 95882 (Wanted poster to Neza Bloodsnout)"}).highlight = {
+    "Scoutmaster Vargas, the human who had already lost one eye to Neza Bloodsnout, was dead.",
+    "Neza Bloodsnout had Vargas's other eye and called the {p:Riverglades} safer for the Horde."}
+q(93788, "Borrowed Blades", "Riverglades", 38, "rogmar", 2,
+    "Kreza Darkthorn kept the forge at {p:Rog'mar} going while Gur'dok broke down old blades. With humans to the south and the Twilight to the west, materials were hard to come by.",
+    "The lumberjacks of {p:Turner's Logging Camp}, by the mill down the river, carried good axes. Kreza Darkthorn wanted those blades for weapons.",
+    "The lumberjacks' axes reached {p:Rog'mar}. Gur'dok could break down the blades, and Kreza could make weapons from them.",
+    "{p:Turner's Logging Camp} lost its axes to the forge at {p:Rog'mar}. Kreza Darkthorn had new metal to work.",
+    false, {"LoreForever quest:93788 (wiki: in-game quest text)", "QuestieDB 93788 (Kreza Darkthorn)"})
+q(94556, "Jom-jom's Escape", "Riverglades", 42, "rogmar", 3,
+    "Jom-jom had gone out looking for a friend. Now he wanted to go home to Clugfist at {p:Bolder'ok}, and he needed an escort to get there.",
+    "The ogres of {p:Bolder'ok} had left the Twilight's Hammer to fight beside the Horde. One of them, Jom-jom, was away from home and wanted to get back to Clugfist.",
+    "Jom-jom reached Clugfist at {p:Bolder'ok} safely. The ogre who had needed an escort now called that escort a friend.",
+    "Jom-jom was home at {p:Bolder'ok}. The ogre who had gone looking for a friend came back calling his rescuer one.",
+    false, {"LoreForever quest:94556 (wiki: in-game quest text)", "QuestieDB 94556 (Jom-jom to Clugfist)", "LorePlaces.lua region:riverglades (Bolder'ok ogres)"})
+
+---------------------------------------------------------------- Tan'jani
+q(95143, "Finding Tan'jani", "Arathi Highlands", 38, "tanjani", 3,
+    "Tor'gan at {p:Hammerfall} wanted word of his brother Tan'jani, who was always searching for something. A bloodstained letter, mostly unreadable, named the {p:Riverglades} and {p:Rog'mar}.",
+    "One report placed Tan'jani somewhere south of {p:Loch Modan}. The latest word, a bloodstained letter, pointed farther south to {p:Rog'mar}.",
+    "Tan'jani was found at {p:Rog'mar} in the {p:Riverglades}. The bloodstained letter had pointed the right way.",
+    "The brother who was always searching for something had turned up at {p:Rog'mar}. Tor'gan's search for Tan'jani had its answer.",
+    false, {"LoreForever quest:95143 (wiki: in-game quest text)", "QuestieDB 95143 (Tor'gan at Hammerfall to Tan'jani)"})
+q(95951, "Fetch 'n' Fletch", "Riverglades", 38, "tanjani", 2,
+    "Tan'jani was a headhunter, and he offered to teach the making of spears. The wood would come from the peasant woodpiles of {p:Turner's Logging Camp}, the human camp to the west.",
+    "Headhunters wanted spears for sticking humans before they saw them coming. Tan'jani knew where the human camp kept its lumber.",
+    "Wood from the peasant woodpiles of the human camp was sharpened into spears and brought back to Tan'jani at {p:Rog'mar}.",
+    "Tan'jani's first lesson was done, and the lumber of {p:Turner's Logging Camp} had become headhunters' spears.",
+    false, {"LoreForever quest:95951 (wiki: in-game quest text)", "QuestieDB 95951 (Tan'jani)"})
+
+---------------------------------------------------------------- Sleebo's engine
+q(96063, "Gaseous Gold", "Riverglades", 38, "sleebo", 2,
+    "Sleebo Fizzlespout, a goblin inventor, had seen gas rising from vents in the marshy ponds to the southwest. He was building an engine that ran on it.",
+    "A new engine needed fuel, and the marsh ponds to the southwest gave off gas from vents by the water. Sleebo wanted it caught in vials.",
+    "Sleebo Fizzlespout had his vials of marsh gas. His new engine had fuel at last.",
+    "The marsh gas went to Sleebo, who hoped to put it to use in science and industry.",
+    false, {"LoreForever quest:96063 (wiki: in-game quest text)", "QuestieDB 96063 (Sleebo Fizzlespout)"})
+q(96067, "Rock 'em and Sock 'em", "Riverglades", 40, "sleebo", 3,
+    "Sleebo's one working gas engine sat in the burlap chest of G45-B4G, his mechanical companion. He wanted it tested in a real fight.",
+    "G45-B4G could not feel anything, Sleebo said. The goblin wanted his gas-powered companion put through a fight, with notes to show for it.",
+    "Sleebo was pleased with the spectacle and with his notes. He meant to repair G45-B4G and adjust the engine before the next test.",
+    "G45-B4G came out of the fight in need of repairs, and Sleebo came out with the notes he wanted.",
+    false, {"LoreForever quest:96067 (wiki: in-game quest text)", "QuestieDB 96067 (Sleebo Fizzlespout)"})
+
+---------------------------------------------------------------- Sunnyglade (from the Undercity)
+q(97884, "Armory of Sunnyglade", "Undercity", 40, "sunnyglade", 3,
+    "A tome titled Tremayne Family Blacksmithing Techniques lay somewhere in {p:Sunnyglade}. Mirelle Tremayne of the {p:Undercity}, who bore the same name, wanted it.",
+    "{p:Sunnyglade} had been sacked long ago by the Horde, and Twilight's Hammer zealots now held its ruins. Somewhere inside was a tome of Tremayne family smithing.",
+    "The Tremayne tome came out of {p:Sunnyglade} and reached Mirelle Tremayne in the {p:Undercity}. The family's smithing techniques were no longer lost in the ruins.",
+    "Mirelle Tremayne had the tome of Tremayne Family Blacksmithing Techniques at last, carried out of the ruins of {p:Sunnyglade}.",
+    false, {"LoreForever quest:97884 (wiki: in-game quest text)", "QuestieDB 97884 (Mirelle Tremayne, Undercity)", "LorePlaces.lua place:sunnyglade"})
+
+-- Friz Frazzlespark's crates and deals
+q(93443, "Lost Shipping Crate", "Stranglethorn Vale", 36, "friz", 2,
+    "A shipping crate lay far from home, with a handwritten label naming Friz Frazzlespark of {p:Powderfuse Port}. It warned against opening it without supervision.",
+    "The lost crate carried a crude map of a southeastern shore, north of a temple ringed by water and winged creatures. Its label asked that it go back to {n:Friz Frazzlespark} in the {p:Riverglades}.",
+    "The crate was back with {n:Friz Frazzlespark} at {p:Powderfuse Port}, where its label had always said it belonged.",
+    "Friz Frazzlespark had her lost crate again, carried across the sea to the docks of {p:Powderfuse Port}.",
+    true, {"LoreForever quest:93443 (wiki: in-game quest text)", "QuestieDB 93443 (starts Stranglethorn Vale; to Friz Frazzlespark)"})
+q(94841, "Lost Shipping Crate", "Desolace", 38, "friz", 2,
+    "A crate marked for Friz Frazzlespark had gone astray. Its label named {p:Powderfuse Port} in the {p:Riverglades} and warned against opening it without supervision.",
+    "Far from the {p:Riverglades}, a stray crate bore a map of a southeastern shore and a temple surrounded by water. The label named {n:Friz Frazzlespark} as the one to receive it.",
+    "The stray crate reached {n:Friz Frazzlespark} at {p:Powderfuse Port}, as its handwritten label had asked.",
+    "Friz Frazzlespark had one more of her lost crates home on the {p:Powderfuse Port} docks.",
+    true, {"LoreForever quest:94841 (wiki: in-game quest text)", "QuestieDB 94841 (starts Desolace; to Friz Frazzlespark)"})
+q(94895, "Lost Shipping Crate", "Desolace", 38, "friz", 2,
+    "A lost crate carried a warning and a map. Its handwritten label named Friz Frazzlespark and asked that the crate go back to {p:Powderfuse Port} if found.",
+    "Someone had to carry Friz Frazzlespark's crate home to the {p:Riverglades}. The label forbade tampering, and its map marked a red circle on a southeastern shore.",
+    "The crate came back to its owner, {n:Friz Frazzlespark}, at {p:Powderfuse Port} in the {p:Riverglades}.",
+    "Friz Frazzlespark's lost crate had made the long trip back to the port its label named.",
+    true, {"LoreForever quest:94895 (wiki: in-game quest text)", "QuestieDB 94895 (starts Desolace; to Friz Frazzlespark)"})
+q(95059, "Frazzlespark's Crate", "Riverglades", 36, "friz", 2,
+    "Friz Frazzlespark had a special delivery for {p:Farholde Keep}. Knight Commander Demar Brant was waiting for it, and the goblin made a point of using his full name.",
+    "A crate from {p:Powderfuse Port} was bound southwest for {n:Demar Brant}, the knight commander of {p:Farholde Keep}. The goblin gave no reason for the delivery.",
+    "Demar Brant took the crate at {p:Farholde Keep}. He called the goblin a means to an end, part of dealings that kept his people safe.",
+    "The crate reached the knight commander. Such dealings had to be done, Demar Brant said, for the safety and success of his people.",
+    true, {"LoreForever quest:95059 (wiki: in-game quest text)", "QuestieDB 95059 (Friz Frazzlespark to Demar Brant)"})
+q(95294, "Smuggler's Bargain", "Riverglades", 42, "friz", 3,
+    "Friz Frazzlespark's business had caught the eye of the Eastsea pirates. Captain Haynes, one of their number, sent word that a new captain was in charge.",
+    "An Eastsea pirate named {n:Captain Haynes} offered to keep his crew away from Friz Frazzlespark's trade. In return he foresaw a profitable arrangement for them both.",
+    "Friz Frazzlespark heard the pirate's offer at {p:Powderfuse Port}. She answered it with a warning about what crossing her would cost.",
+    "The pirate's message reached Friz. Her reply left the terms of the bargain in doubt.",
+    false, {"LoreForever quest:95294 (wiki: in-game quest text)", "QuestieDB 95294 (Captain Haynes to Friz Frazzlespark)"})
+q(95296, "Shipping and Handling", "Riverglades", 40, "friz", 2,
+    "Friz Frazzlespark was busy negotiating in town. She had a crate for an associate across the sea at {p:Steamwheedle Port}, where a goblin owed his dues.",
+    "A crate had to go by ship from {p:Powderfuse Port} to {p:Tanaris}. At {p:Steamwheedle Port}, {n:Wharfmaster Steamfizzle} was the one to see.",
+    "The crate reached {n:Wharfmaster Steamfizzle} at {p:Steamwheedle Port}, and the matter of a goblin's dues came with it.",
+    "Friz Frazzlespark's crate had crossed the sea to Tanaris, into the hands of the wharfmaster at {p:Steamwheedle Port}.",
+    false, {"LoreForever quest:95296 (wiki: in-game quest text)", "QuestieDB 95296 (Friz Frazzlespark to Wharfmaster Steamfizzle)"})
+
+-- Ember Bladewhisper's recruits at Farholde
+q(95156, "Stuff 'Em and Stick 'Em", "Riverglades", 37, "ember", 2,
+    "The training dummies at Farholde were wearing thin. Ember Bladewhisper feared the recruits would go into battle unready without sound targets.",
+    "Wheeler kept a small farmstead outside the keep and might spare some hay. {n:Ember Bladewhisper} needed it to mend the recruits' dummies, and offered to pay him for it.",
+    "With the hay from Wheeler's farmstead, Ember Bladewhisper set about putting several targets back in order.",
+    "The recruits at {p:Farholde Keep} would have dummies that could stand up to their practice again.",
+    false, {"LoreForever quest:95156 (wiki: in-game quest text)", "QuestieDB 95156 (Ember Bladewhisper)"})
+q(95184, "The Sharpest of Blades", "Riverglades", 38, "ember", 2,
+    "The Farholde recruits knew little of the gap between a practice sword and a veteran's kept blade. {n:Ember Bladewhisper} wanted sharpening stones to teach them.",
+    "A keen edge could decide between victory and death. At the training grounds, Ember Bladewhisper asked for solid sharpening stones for her recruits.",
+    "Ember Bladewhisper had her sharpening stones. The recruits at Farholde could learn what a keen edge meant.",
+    "The stones went to the training grounds, where the recruits would learn to keep a blade as veterans did.",
+    false, {"LoreForever quest:95184 (wiki: in-game quest text)", "QuestieDB 95184 (Ember Bladewhisper; Solid Sharpening Stone)"})
+
+-- Demar Brant's keep at Farholde
+q(94877, "Saving Sunnyglade", "Riverglades", 40, "farholde", 3,
+    "Many at {p:Farholde Keep} were refugees who had escaped without their families. {p:Stormwind} had left them to manage on dwindling means.",
+    "The Twilight's Hammer had taken {p:Sunnyglade}, a settlement in Farholde's northwest. Knight Commander {n:Demar Brant} wanted its raiders, shadowmancers and neophytes driven out.",
+    "The cult's raiders, shadowmancers and neophytes in {p:Sunnyglade} had taken losses. Demar Brant's weary people had one less weight on them.",
+    "Twilight's Hammer forces fell in the ruins of {p:Sunnyglade}, the settlement Farholde had lost to the cult in its northwest.",
+    false, {"LoreForever quest:94877 (wiki: in-game quest text)", "QuestieDB 94877 (Demar Brant; Twilight Raider, Shadowmancer, Neophyte)"})
+q(95329, "Out in the Field", "Riverglades", 38, "farholde", 2,
+    "A lone tower at {p:Terral's Watch} looked out over the northern plains. {n:Watcher Cornelius} kept it alone, tracking the movements of the Horde.",
+    "Demar Brant wanted a status report from his remote watch post. The watcher there was known to speak little, which was why he had been posted alone.",
+    "Watcher Cornelius was found at his post on {p:Terral's Watch}, still keeping his eye on the plains.",
+    "The report from {p:Terral's Watch} came from a quiet man who watched the plains for the Horde.",
+    false, {"LoreForever quest:95329 (wiki: in-game quest text)", "QuestieDB 95329 (Demar Brant to Watcher Cornelius)"})
+q(95943, "Foreman's Plight", "Riverglades", 38, "farholde", 2,
+    "Bertrand Ironbrow of {p:Farholde Keep} had lost track of the Foreman's Crate. He wanted it found and brought back.",
+    "Somewhere out in the {p:Riverglades}, the Foreman's Crate had gone missing. {n:Bertrand Ironbrow} wanted it found and returned to {p:Farholde Keep}.",
+    "The Foreman's Crate was back with Bertrand Ironbrow at {p:Farholde Keep}, where he had been waiting for it.",
+    "Bertrand Ironbrow had his missing crate again, safe once more inside the walls of {p:Farholde Keep}.",
+    false, {"LoreForever quest:95943 (wiki: in-game quest text)", "QuestieDB 95943 (Bertrand Ironbrow)"})
+q(96009, "High Stakes", "Riverglades", 38, "farholde", 2,
+    "The gate of {p:Farholde Keep} was still unbuilt, and the orcs were growing bolder. Bertrand Ironbrow needed lumber faster than the shipments came.",
+    "Crocodiles and murlocs made the road from the mill dangerous. {n:Bertrand Ironbrow} wanted wood bundles carried from {p:Turner's Logging Camp} to the keep.",
+    "Bundles of wood from {p:Turner's Logging Camp} reached {p:Farholde Keep}, timber for the gate still being raised.",
+    "Bertrand Ironbrow had lumber in hand again, enough to keep building amid the orcs and cultists.",
+    false, {"LoreForever quest:96009 (wiki: in-game quest text)", "QuestieDB 96009 (Bertrand Ironbrow)"})
+
+-- Watcher Cornelius at Terral's Watch
+q(94924, "Hunting the Hunters", "Riverglades", 39, "cornelius", 3,
+    "Packs of orcish hunters roamed the plains of the {p:Riverglades}. Watcher Cornelius said the Rog'mar Poachers killed men, lions and horses alike.",
+    "From {p:Terral's Watch}, {n:Watcher Cornelius} saw no creature on the plains safe from the poachers of Rog'mar. He wanted them stopped.",
+    "The Rog'mar Poachers had lost hunters on the plains below {p:Terral's Watch}, where their packs had roamed.",
+    "Fewer orcish poachers stalked the plains, and Watcher Cornelius had one threat less to watch.",
+    false, {"LoreForever quest:94924 (wiki: in-game quest text)", "QuestieDB 94924 (Watcher Cornelius; Rog'mar Poacher)"})
+q(96125, "In Need of Relief", "Riverglades", 43, "cornelius", 3,
+    "Watcher Cornelius had been promised relief. Dunston Willis, an explorer, had gone north to look into {p:Bolder'ok} days before and had not come back.",
+    "The ogre settlement of {p:Bolder'ok} had swallowed {n:Dunston Willis}, the man meant to take over the watch. Cornelius wanted him found, or proof so Demar could send another.",
+    "Dunston Willis, the explorer meant to relieve the watch, was found among the ogres of {p:Bolder'ok}.",
+    "The search for the missing explorer ended at {p:Bolder'ok}, the ogre settlement north of the watch, where {n:Dunston Willis} was found.",
+    false, {"LoreForever quest:96125 (wiki: in-game quest text)", "QuestieDB 96125 (Watcher Cornelius to Dunston Willis)"})
+q(95986, "King of the Wild Plains", "Riverglades", 41, "cornelius", 4,
+    "Lions gathered on a hill just north of {p:Terral's Watch}. {n:Watcher Cornelius} had made a tallstrider call to draw out the leader of the pride.",
+    "Watcher Cornelius wanted the hide of the lion that led the pride near his tower. A whistle blown on the hill would bring the beast out.",
+    "The pride's leader was dead. Cornelius asked that the matter be kept from Demar, who had already sent him out here.",
+    "The lion's hide went to Watcher Cornelius. He wanted no more attention from Demar Brant, and asked for silence about the hunt.",
+    true, {"LoreForever quest:95986 (wiki: in-game quest text)", "QuestieDB 95986 (Watcher Cornelius)"})
+
+-- Ashe Amberhall against the Twilight cult
+q(94881, "Curious Trinkets", "Riverglades", 38, "amberhall", 2,
+    "Ashe Amberhall of {p:Farholde Keep} wanted to understand the cult in {p:Sunnyglade}. Its members with a gift for magic earned charms, and she believed the charms held their magic.",
+    "The shadowmancers and neophytes of {p:Sunnyglade} carried Twilight charms. {n:Ashe Amberhall} wanted them to study.",
+    "Ashe Amberhall had charms from the cult's shadowmancers and neophytes to study at {p:Farholde Keep}.",
+    "The Twilight charms reached Ashe Amberhall, a first look at the magic of the cult in {p:Sunnyglade}.",
+    false, {"LoreForever quest:94881 (wiki: in-game quest text)", "QuestieDB 94881 (Ashe Amberhall)"})
+q(94907, "A Small Favor", "Riverglades", 44, "amberhall", 3,
+    "The reagents taken from the cult were attuned to Twilight's Hammer magic. {n:Ashe Amberhall} said they could serve a summoning ritual.",
+    "Ashe Amberhall wanted a Twilight thrall to interrogate. A conduit in the {p:Twilight's Shroud} could call one, and her soulstone could hold it.",
+    "A Twilight thrall was called from the conduit in the {p:Twilight's Shroud} and caught in Ashe Amberhall's soulstone.",
+    "Ashe Amberhall had a captured thrall of the cult, held in her soulstone and ready to be made to talk.",
+    false, {"LoreForever quest:94907 (wiki: in-game quest text)", "QuestieDB 94907 (Ashe Amberhall; Twilight Thrall)"})
+q(94984, "Tome of Twilight", "Riverglades", 44, "amberhall", 4,
+    "The Twilight forces kept coming from somewhere unknown. A captured creature of the cult had spoken of shadow magic and an ogre named {n:Nar'gurk}.",
+    "Nar'gurk was said to be in {p:Krol'dok Stronghold}, north of {p:Sunnyglade}. Ashe Amberhall wanted him dead and any useful writings brought out.",
+    "The Tome of Twilight came out of {p:Krol'dok Stronghold} to Ashe Amberhall. It might show where the cult's forces came from.",
+    "Ashe Amberhall had the cult's tome from Nar'gurk's stronghold to read back at {p:Farholde Keep}.",
+    true, {"LoreForever quest:94984 (wiki: in-game quest text)", "QuestieDB 94984 (Ashe Amberhall)"})
+q(94980, "Krol'dok Moulding", "Riverglades", 41, "amberhall", 2,
+    "A crude moulding had turned up that looked made for a key. Someone at {p:Farholde Keep} might know what it opened.",
+    "The moulding was shaped for a key. At {p:Farholde Keep}, {n:Alphonse Dumas} was the one to ask about it.",
+    "Alphonse Dumas looked over the moulding and said he would see what could be done with it.",
+    "The crude key moulding was in the hands of Alphonse Dumas at {p:Farholde Keep}, waiting for his forge.",
+    true, {"LoreForever quest:94980 (wiki: in-game quest text)", "QuestieDB 94980 (to Alphonse Dumas)"})
+q(94981, "Key Ingredients", "Riverglades", 41, "amberhall", 2,
+    "Alphonse Dumas meant to fashion a key from a crude moulding. He needed thick leather and iron bars, and kept the embers hot meanwhile.",
+    "The moulding was rough, but the right materials might make it serve. {n:Alphonse Dumas} asked for four thick leather and twelve iron bars.",
+    "Alphonse Dumas had his leather and iron, and could try his hand at a key from the moulding.",
+    "The leather and iron reached the forge at {p:Farholde Keep}, where Alphonse Dumas kept the embers waiting.",
+    true, {"LoreForever quest:94981 (wiki: in-game quest text)", "QuestieDB 94981 (Alphonse Dumas; Thick Leather, Iron Bar)"})
+q(94891, "News to Farholde", "Riverglades", 46, "amberhall", 3,
+    "Sergeant Riftan sent word back to {p:Farholde Keep}, and Kilgar's head went with it. Ashe Amberhall was waiting to learn how the venture had gone.",
+    "Ashe Amberhall had sent help to {n:Sergeant Riftan} and waited at {p:Farholde Keep}. Riftan sent back a report and the head of Overlord Kilgar.",
+    "Ashe Amberhall admitted she had begun to doubt her judgement. With Kilgar's head before her, she praised the skill she had trusted.",
+    "The news reached {p:Farholde Keep}. Ashe asked after Riftan and said she had expected the two to get along.",
+    false, {"LoreForever quest:94891 (wiki: in-game quest text)", "QuestieDB 94891 (Sergeant Riftan to Ashe Amberhall)"})
+
+-- Apprentice Claire beneath Sunnyglade
+q(95642, "Abominable Magics", "Riverglades", 40, "claire", 3,
+    "Ashe Amberhall had sent her apprentice Claire to look into the cult, whose people were digging for something. Claire needed a sample of their witchcraft.",
+    "In a cave beneath {p:Sunnyglade}, an enchanted crystal catalyst could draw the cult's power from runes or cultists. {n:Apprentice Claire} said Farholde needed the samples urgently.",
+    "Claire touched the filled crystal and flinched at the magic in it. It was stronger than she had feared.",
+    "The catalyst came back crackling with Twilight magic. Claire warned it had to be handled with care.",
+    false, {"LoreForever quest:95642 (wiki: in-game quest text)", "QuestieDB 95642 (Apprentice Claire)"})
+q(95643, "Indiscriminate Purge", "Riverglades", 40, "claire", 3,
+    "Ogres and their masters had taken {n:Apprentice Claire} in the caves beneath {p:Sunnyglade}. She was used to handling things alone, but not this.",
+    "Void-infused ogres filled the caves under {p:Sunnyglade}. Claire wanted the Twilight Ritualists and their Empowered Brutes put down.",
+    "Twilight Ritualists and Empowered Brutes fell in the caves beneath {p:Sunnyglade}. The cult would feel the losses.",
+    "The fanatics below {p:Sunnyglade} had lost ritualists and brutes. Claire held that nothing good came from them, empowered or otherwise.",
+    false, {"LoreForever quest:95643 (wiki: in-game quest text)", "QuestieDB 95643 (Apprentice Claire; Empowered Brute, Twilight Ritualist)"})
+q(95562, "Cut Off the Heads", "Riverglades", 41, "claire", 4,
+    "Sunnyglade had been Claire's home before the war took it. She had come back on her own and could not rest while monsters still tainted it.",
+    "Below {p:Sunnyglade} waited {n:Chogg'Zac}, master of the caves. {n:Apprentice Claire} wanted it slain and the heads brought back.",
+    "Chogg'Zac was dead. Claire judged the deed right and urged leaving the caves with her.",
+    "The heads of Chogg'Zac came back to Claire. The master of the caves beneath her old home was gone.",
+    false, {"LoreForever quest:95562 (wiki: in-game quest text)", "QuestieDB 95562 (Apprentice Claire)"})
+q(94884, "An Unsettling Discovery", "Riverglades", 41, "claire", 3,
+    "The samples from the cave overwhelmed Apprentice Claire. Too weak to carry them, she had to stay behind and rest.",
+    "A filled crystal catalyst had to reach {n:Ashe Amberhall} at {p:Farholde Keep}. Its power was too much for {n:Apprentice Claire} to bear.",
+    "Ashe Amberhall took the catalyst and said Claire's instincts had been right. She called the reagents marvelous.",
+    "At {p:Farholde Keep}, Ashe Amberhall judged that the cult had not expected so direct a response.",
+    false, {"LoreForever quest:94884 (wiki: in-game quest text)", "QuestieDB 94884 (Apprentice Claire to Ashe Amberhall)"})
+
+-- Farmer Elbrim's dead
+q(94829, "What We Lost", "Riverglades", 40, "elbrim", 3,
+    "Twilight raiders had come to Elbrim's Farm, burned its crops and killed those who worked its fields. The protection Farmer Elbrim had been promised never came.",
+    "The fields of {p:Elbrim's Farm} once fed troops and townsfolk. Now their workers lay in the ruins, and {n:Farmer Elbrim} wanted their mementos laid on their kin's graves.",
+    "The mementos of the dead lay on the graves west of {p:Elbrim's Farm}. Elbrim hoped their souls could rest beside their kin.",
+    "It would not bring the dead back. Their belongings rested now on the family graves west of the farm.",
+    false, {"LoreForever quest:94829 (wiki: in-game quest text)", "QuestieDB 94829 (Farmer Elbrim)"})
+q(94858, "All That's Left", "Riverglades", 40, "elbrim", 4,
+    "During the attack, Farmer Elbrim had hidden those who could not fight in the barn. He thought they would be safe there, and could not bring himself to look.",
+    "Elbrim's family had sheltered in a barn near the farm. {n:Farmer Elbrim} needed to know what remained of them, and hoped to bury them at home.",
+    "Elbrim had his family's belongings from the barn. They could be buried at home, where he would rest beside them.",
+    "What remained of Elbrim's family came out of the barn, so they could lie at home with him.",
+    false, {"LoreForever quest:94858 (wiki: in-game quest text)", "QuestieDB 94858 (Farmer Elbrim)"})
+
+-- Tran'gul and the Twilight's Hammer
+q(94680, "Twilight Missives", "Riverglades", 41, "trangul", 3,
+    "More Twilight's Hammer cultists stalked {p:Sunnyglade} than before, and they seemed bolder. {n:Tran'gul} of {p:Rog'mar} wanted to know what they sought.",
+    "The cult's shadowmancers were trusted members and might carry word of its plans. Tran'gul wanted their missives brought to {p:Rog'mar}.",
+    "Tran'gul had the shadowmancers' missives to read for signs of what the cult was after.",
+    "Missives from {p:Sunnyglade} reached Tran'gul at {p:Rog'mar}, giving him a first look into the cult's campaign.",
+    false, {"LoreForever quest:94680 (wiki: in-game quest text)", "QuestieDB 94680 (Tran'gul)"})
+q(94727, "Digging for Answers", "Riverglades", 40, "trangul", 3,
+    "The Twilight's Hammer was digging through the {p:Riverglades} for some source of power. What it was, no one at {p:Rog'mar} knew.",
+    "Its zealots kept their secrets close, but their miners might talk. {n:Tran'gul} wanted one of the diggers in {p:Sunnyglade} made to speak.",
+    "The search for answers in {p:Sunnyglade} led away from the zealots to an ogre named {n:Clubtoe}.",
+    "Among the cult's diggings in {p:Sunnyglade}, the hunt for a miner who would talk ended with Clubtoe, an ogre.",
+    false, {"LoreForever quest:94727 (wiki: in-game quest text)", "QuestieDB 94727 (Tran'gul to Clubtoe)"})
+q(94972, "Tome of Twilight", "Riverglades", 44, "trangul", 4,
+    "Krol'dok Stronghold kept the cult's secrets. Tran'gul believed the Tome of Twilight held knowledge that could help against them.",
+    "Somewhere in {p:Krol'dok Stronghold} lay the Tome of Twilight. {n:Tran'gul} wanted it searched out and brought back.",
+    "The Tome of Twilight came out of {p:Krol'dok Stronghold} to Tran'gul, its contents ready to turn against the cultists.",
+    "Tran'gul had the cult's tome from {p:Krol'dok Stronghold}, and with it a chance to learn what the cultists knew.",
+    true, {"LoreForever quest:94972 (wiki: in-game quest text)", "QuestieDB 94972 (Tran'gul)"})
+
+-- Clubtoe's missing friends
+q(95417, "The Purple Ones", "Riverglades", 40, "clubtoe", 3,
+    "Clubtoe had watched his friends go into the caves beneath {p:Sunnyglade}. Some never returned, and some came back purple and strange.",
+    "The ogre {n:Clubtoe} wanted his missing friends found in the caves under {p:Sunnyglade}. He feared whoever went in might come back changed too.",
+    "Beneath {p:Sunnyglade} an ogre lay dead among dark runes. The powers of the cult's ritual had overwhelmed him.",
+    "The search in the caves found a dead ogre amid the runes, killed by the power of the Twilight rite.",
+    true, {"LoreForever quest:95417 (wiki: in-game quest text)", "QuestieDB 95417 (Clubtoe to Twilight Brute)"})
+q(95601, "The Purple Ones", "Riverglades", 40, "clubtoe", 4,
+    "The dead ogre beneath {p:Sunnyglade} seemed to be one of Clubtoe's friends. The cult's rites made some ogres stronger and killed more.",
+    "Clubtoe feared the Twilight Ritualists and their creations would spread. He wanted the ritualists and their Empowered Brutes stopped.",
+    "Twilight Ritualists and Empowered Brutes fell in {p:Sunnyglade}, and word of it went back to Clubtoe.",
+    "The rites that had taken Clubtoe's friends lost their ritualists and brutes before they could spread further.",
+    true, {"LoreForever quest:95601 (wiki: in-game quest text)", "QuestieDB 95601 (Twilight Brute to Clubtoe; Empowered Brute, Twilight Ritualist)"})
+
+-- Da'grosh and the Twilight's Shroud
+q(94748, "Break Their Chains", "Riverglades", 44, "shroud", 4,
+    "Da'grosh's warriors had been taken by the cult's champions before their attack could begin. They were held in a fortress in the {p:Twilight's Shroud}.",
+    "The Rog'mar Scouts sat in Twilight chains west of {n:Da'grosh}. He wanted his brothers and sisters set free.",
+    "The scouts were free, though too hurt to fight. They went home to {p:Rog'mar}, and Da'grosh said the work went on.",
+    "Da'grosh's captured warriors had broken out of the {p:Twilight's Shroud} and made their way back to {p:Rog'mar}.",
+    false, {"LoreForever quest:94748 (wiki: in-game quest text)", "QuestieDB 94748 (Da'grosh; Rog'mar Scout)"})
+q(94768, "Bring Me His Head", "Riverglades", 46, "shroud", 5,
+    "Tran'gul's recovered notes named Overlord Kilgar as master of the cult inside the {p:Twilight's Shroud}. With the prisoners free, the cult was in disarray.",
+    "Da'grosh meant to strike the fortress before the cult could recover. He wanted {n:Overlord Kilgar} dead and his head brought out.",
+    "Overlord Kilgar was dead in the {p:Twilight's Shroud}. Da'grosh threw his head into the dirt, the end of Kilgar's command.",
+    "Da'grosh had the head of the warlord who had held his warriors captive in the {p:Twilight's Shroud}.",
+    true, {"LoreForever quest:94768 (wiki: in-game quest text)", "QuestieDB 94768 (Da'grosh)"}).highlight = {
+    "Overlord Kilgar, master of the {p:Twilight's Shroud}, was dead.",
+    "Da'grosh cast the warlord's head into the dirt."}
+
+-- Krom'rosh and Krol'dok Stronghold
+q(95278, "It Is Time, Brother...", "Riverglades", 45, "kroldok", 3,
+    "The threat had grown beyond what anyone first thought. Da'grosh sent a missive to Krom'rosh at {p:Rog'mar} with orders to stop for no one.",
+    "Da'grosh once urged the village's young to become great warriors of the Horde and protect their people. Now a warning had to reach {n:Krom'rosh}.",
+    "Krom'rosh read the warning at {p:Rog'mar}. He saw a chance to test the old hope Da'grosh had spoken of.",
+    "The missive reached Krom'rosh in time. Rog'mar knew the danger was greater than first believed.",
+    false, {"LoreForever quest:95278 (wiki: in-game quest text)", "QuestieDB 95278 (Da'grosh to Krom'rosh)"})
+q(94968, "Eye of Mugg", "Riverglades", 45, "kroldok", 5,
+    "The cult's hold in {p:Krol'dok Stronghold} was larger than Krom'rosh had believed. Few who entered the cave had come out alive.",
+    "Krom'rosh feared more allies would be sacrificed if the cult went on ravaging the land. He wanted proof its leader in the stronghold was dead.",
+    "The proof came out of {p:Krol'dok Stronghold} to Krom'rosh. The cult's leader there was dead.",
+    "Krom'rosh had his proof, the Eye of Mugg, carried up from the depths of Krol'dok to {p:Rog'mar}.",
+    true, {"LoreForever quest:94968 (wiki: in-game quest text)", "QuestieDB 94968 (Krom'rosh)"})
+q(94973, "Krol'dok Moulding", "Riverglades", 41, "kroldok", 2,
+    "A moulding found near Krol'dok seemed made for a key. If it came from the stronghold, it might matter a great deal.",
+    "Someone in {p:Rog'mar} might know what the key moulding opened. {n:Kreza Darkthorn} kept the forge there.",
+    "Kreza Darkthorn took the moulding at {p:Rog'mar} and looked it over as the smith of the outpost.",
+    "The key moulding from Krol'dok was in Kreza Darkthorn's hands at the forge of {p:Rog'mar}.",
+    true, {"LoreForever quest:94973 (wiki: in-game quest text)", "QuestieDB 94973 (to Kreza Darkthorn)"})
+q(94974, "Key Ingredients", "Riverglades", 41, "kroldok", 2,
+    "Kreza Darkthorn had a worn, crude moulding that might still make a key. She kept the embers hot and asked for leather and iron.",
+    "To fashion a key, {n:Kreza Darkthorn} needed four thick leather and twelve iron bars. The moulding should hold, she judged.",
+    "Kreza Darkthorn had her leather and iron, and was ready to see what the moulding could become.",
+    "The leather and iron reached the forge at {p:Rog'mar}, where Kreza's embers were still waiting.",
+    true, {"LoreForever quest:94974 (wiki: in-game quest text)", "QuestieDB 94974 (Kreza Darkthorn; Thick Leather, Iron Bar)"})
+
+-- The ogres of Bolder'ok
+q(95424, "Might Makes Right", "Riverglades", 41, "bolderok", 3,
+    "In {p:Bolder'ok}, Clugfist judged strength by blood. He called the newcomer tiny and doubted their strength, yet gave them a chance.",
+    "The Twilight's Hammer ogres were Clugfist's test. He wanted Twilight Maulers and Firecallers killed to prove what a fighter could do.",
+    "Twilight Maulers and Firecallers fell in the camps of {p:Bolder'ok}, and Clugfist's test of strength was met.",
+    "The blood of the Twilight ogres answered Clugfist's doubts about a fighter he had called tiny.",
+    false, {"LoreForever quest:95424 (wiki: in-game quest text)", "QuestieDB 95424 (Clugfist; Twilight Mauler, Twilight Firecaller)"})
+q(95163, "Drive Them Back", "Riverglades", 40, "bolderok", 2,
+    "More of Na'zok's pigs roamed the valley than his pens near {p:Bolder'ok}. His farmhand Gorgegut kept humans away but little else.",
+    "Young paletusks had crossed the river, too small yet to be taken in the field. {n:Na'zok} handed over a stick to drive them home.",
+    "The young paletusks were back in Na'zok's pens near {p:Bolder'ok}, too small yet for the field.",
+    "Na'zok had his escaped piglets home from across the river, and fewer pigs roamed the valley.",
+    false, {"LoreForever quest:95163 (wiki: in-game quest text)", "QuestieDB 95163 (Na'zok; Young Paletusk)"})
+
+-- Single stories
+q(94533, "Snargl's Snout", "Riverglades", 40, "neza", 3,
+    "Neza Bloodsnout kept a trophy collection and wanted the snout of Snargl, an elder gnoll. He lived in the {p:Bristle Hills} to the southwest.",
+    "Snargl's ugly noises troubled the allies and scouts who went into the {p:Bristle Hills}. {n:Neza Bloodsnout} wanted it done quickly.",
+    "Snargl's snout went to Neza Bloodsnout. It was heavier than she expected, a welcome piece for her collection.",
+    "The elder gnoll of the {p:Bristle Hills} was dead, and his snout joined Neza's trophies.",
+    true, {"LoreForever quest:94533 (wiki: in-game quest text)", "QuestieDB 94533 (Neza Bloodsnout)"})
+q(94617, "Coyote Huntin'", "Riverglades", 38, "wheeler", 3,
+    "Murlocs had driven the coyotes from their fishing ground on the shore. Now the pack west of the river was eating horses.",
+    "Benjy Wheeler wanted the pelt of Sootfur, the large dark-furred leader of the coyotes. Without it, he hoped, the rest of the pack would scatter.",
+    "Sootfur was dead. Benjy Wheeler said the coyote had been rooting in his stables, and thought his horses would be safe once they ran again.",
+    "Sootfur's pelt reached {n:Benjy Wheeler}, and the pack west of the river had lost its leader.",
+    false, {"LoreForever quest:94617 (wiki: in-game quest text)", "QuestieDB 94617 (Benjy Wheeler)"})
+q(95033, "On the Other Side", "Riverglades", 41, "tanjani", 2,
+    "Tan'jani had an old friend at {p:Camp Mojache} in {p:Feralas}. Witch Doctor Uzer'i worked with magic, but was also a hunter, and needed help.",
+    "The open plains gave way to a long trip west. {n:Tan'jani} sent word to {n:Witch Doctor Uzer'i}, an old friend in {p:Feralas}.",
+    "Witch Doctor Uzer'i at {p:Camp Mojache} heard that his old friend Tan'jani had sent help.",
+    "Tan'jani's word reached Uzer'i in the forests of {p:Feralas}, far from the plains of the {p:Riverglades}.",
+    false, {"LoreForever quest:95033 (wiki: in-game quest text)", "QuestieDB 95033 (Tan'jani to Witch Doctor Uzer'i)"})
+q(95934, "Proof of Profit", "Riverglades", 42, "gelinda", 2,
+    "Gelinda Coppergleam's survey tools showed a new mineral in the caves, which she called cubic draconia. Readings alone would never convince anyone.",
+    "There were dragons in the caves, but crystals might show through the dirt. {n:Gelinda Coppergleam} wanted one as proof, and offered dynamite if it stuck.",
+    "Gelinda Coppergleam had her crystal of cubic draconia, proof of her find that she could show to others.",
+    "A crystal from the dragon caves backed Gelinda's readings with something people could see and hold.",
+    false, {"LoreForever quest:95934 (wiki: in-game quest text)", "QuestieDB 95934 (Gelinda Coppergleam)"})
+
+-- Fallbacks for shared titles held by batch 2
+fallback("Lost Shipping Crate", "Riverglades", "friz", "93443, 94841, 94895, 94930",
+    "A lost shipping crate bore a handwritten label naming Friz Frazzlespark of {p:Powderfuse Port}.",
+    "The label on the lost crate warned against opening it without supervision, and asked for its return to {p:Powderfuse Port}.",
+    "One of Friz Frazzlespark's lost crates was on its way home.",
+    "A stray crate went back toward the goblin it belonged to.")
+fallback("Frazzlespark's Crate", "Riverglades", "friz", "95059, 95062",
+    "Friz Frazzlespark of {p:Powderfuse Port} had a crate that needed careful carrying.",
+    "A crate from Friz Frazzlespark was bound for someone who was waiting on it.",
+    "The goblin's crate changed hands.",
+    "Friz Frazzlespark's delivery moved on.")
+fallback("Bring Me His Head", "Riverglades", "shroud", "94768, 94890",
+    "Overlord Kilgar commanded the Twilight's Hammer in the {p:Twilight's Shroud}.",
+    "With the cult's prisoners freed, Overlord Kilgar was the next target in the {p:Twilight's Shroud}.",
+    "The strike against Kilgar's fortress went forward.",
+    "One blow against the cult in the {p:Twilight's Shroud} was struck.")
+fallback("Eye of Mugg", "Riverglades", "kroldok", "94968, 94982",
+    "The cult had a foothold in {p:Krol'dok Stronghold}, and few who entered came out.",
+    "Twilight figures came and went from the caves of {p:Krol'dok Stronghold} in the dark.",
+    "Proof was sought from {p:Krol'dok Stronghold}.",
+    "The push into {p:Krol'dok Stronghold} went on.")
+fallback("Key Ingredients", "Riverglades", "kroldok", "94974, 94981",
+    "A crude key moulding needed leather and iron before a smith could work it.",
+    "A smith kept the embers hot, waiting on materials for a key.",
+    "The materials for a key were gathered.",
+    "The smith had what the moulding needed.")
+fallback("King of the Wild Plains", "Riverglades", "cornelius", "95986, 96105",
+    "A lion led a pride on a hill in the {p:Riverglades}, and a tallstrider call could draw it out.",
+    "The pride's leader ruled a hill on the plains of the {p:Riverglades}.",
+    "The hunt for the pride's leader went forward.",
+    "One step in the lion hunt was done.")
+fallback("Krol'dok Moulding", "Riverglades", "kroldok", "94973, 94980",
+    "A crude moulding looked as though it was made for a key.",
+    "A key moulding had turned up, and someone might know what it opened.",
+    "The moulding went to someone who might use it.",
+    "The key moulding changed hands.")
+fallback("Snargl's Snout", "Riverglades", "neza", "94533, 94679",
+    "Snargl, an elder gnoll, lived in the {p:Bristle Hills}.",
+    "The gnoll Snargl troubled those who went into the {p:Bristle Hills}.",
+    "The hunt for Snargl went forward.",
+    "One step against the gnoll Snargl was done.")
+fallback("The Purple Ones", "Riverglades", "clubtoe", "95417, 95601",
+    "Ogres went into the caves beneath {p:Sunnyglade}, and some came back purple.",
+    "Clubtoe's friends were going missing in the caves under {p:Sunnyglade}.",
+    "The search for Clubtoe's friends went on.",
+    "One step against the rites beneath {p:Sunnyglade} was done.")
+fallback("Tome of Twilight", "Riverglades", "trangul", "94972, 94984",
+    "The cult kept its secrets in {p:Krol'dok Stronghold}, north of {p:Sunnyglade}.",
+    "Knowledge of the Twilight cult might be found in {p:Krol'dok Stronghold}.",
+    "The search of {p:Krol'dok Stronghold} went forward.",
+    "One step toward the cult's secrets was done.")
+
+-- Krom'rosh and Meadowsbrook (Horde)
+q(93786, "A Message in Blood", "Riverglades", 36, "meadowsbrook", 3,
+    "Human defectors had claimed {p:Meadowsbrook} Farm across the river years before, then reached toward {p:Farholde}. Krom'rosh wanted them reminded that the Horde was here.",
+    "Earlier skirmishes against {p:Meadowsbrook} had failed for want of numbers, Krom'rosh said. This time the farmhands were to be slain and no prisoners taken.",
+    "The farmhands of {p:Meadowsbrook} lay dead in their fields. Krom'rosh had sent his message to the human defectors in blood.",
+    "Work on the {p:Meadowsbrook} farm was thrown into disorder. The humans who had claimed the land knew the Horde across the river had not gone.",
+    false, {"LoreForever quest:93786 (wiki: in-game quest text)", "QuestieDB 93786 (Krom'rosh)"})
+q(93787, "Food for the Taking", "Riverglades", 36, "meadowsbrook", 2,
+    "Krom'rosh wanted the Alliance farm at {p:Meadowsbrook} stripped of its feed. Satchels taken from the humans' stores would leave them short.",
+    "The humans of {p:Meadowsbrook} were growing bolder, and Krom'rosh needed time to plan his next move. Robbing their farm of its feed would buy some.",
+    "Feed satchels from the {p:Meadowsbrook} stores came back to {p:Rog'mar}. The humans had less to eat, and Krom'rosh had a little more time.",
+    "The farm's feed was in Horde hands. Krom'rosh counted the loss to the humans as time gained for his plans.",
+    false, {"LoreForever quest:93787 (wiki: in-game quest text)", "QuestieDB 93787 (Krom'rosh)"})
+q(94480, "A Gift From Our Enemies", "Riverglades", 36, "meadowsbrook", 2,
+    "Gorg in {p:Rog'mar} was waiting on the feed stolen from the human farmstead. The outpost's allies needed feeding to keep their strength.",
+    "Humans were not the only danger near {p:Rog'mar}. Gnolls snarled from the hills and the Twilight crept closer, so every mouthful of food mattered.",
+    "Gorg sniffed the feed, earthy and pungent with something worse beneath. He knew it came from the farmstead and meant to make a hearty stew of it.",
+    "The stolen feed reached Gorg's pot. A hearty stew for the allies of {p:Rog'mar} would come of it.",
+    false, {"LoreForever quest:94480 (wiki: in-game quest text)", "QuestieDB 94480 (Krom'rosh to Gorg)"})
+q(94481, "A Serving of Strength", "Riverglades", 38, "meadowsbrook", 2,
+    "The trainees at the {p:Rog'mar} training grounds to the west were hungry. Their trainer sent the hearty stew out to them.",
+    "Defending the supply lines had grown hard for {p:Rog'mar}. The trainer had no patience for complaints but wanted the warriors fed.",
+    "The {p:Rog'mar} trainees ate. They grumbled as warriors do, though the trainer said they were thankful for the food.",
+    "Stew reached every trainee at the training grounds. The trainer said any further complaints could be brought to the trainer in person.",
+    false, {"LoreForever quest:94481 (wiki: in-game quest text)", "QuestieDB 94481 (Gorg)"})
+q(94483, "Show Them How It's Done", "Riverglades", 39, "meadowsbrook", 3,
+    "Scouts had reported {p:Farholde} training camps south of the river. Krom'rosh wanted the priests and scouts there struck down.",
+    "Krom'rosh had other matters to attend to. A blow against the {p:Farholde} camps would keep the humans close to their keep while he did.",
+    "Farholde priests and scouts had fallen by the river. Krom'rosh called the work swift and meant to carry the fight elsewhere.",
+    "The humans of {p:Farholde} would stay near their keep for a while. Krom'rosh had gained the time he wanted.",
+    false, {"LoreForever quest:94483 (wiki: in-game quest text)", "QuestieDB 94483 (Krom'rosh)"})
+-- Turner's Logging Camp (Alliance)
+q(94857, "If a Tree Falls, and No One Hears...", "Riverglades", 39, "turner", 2,
+    "A lumberjack lay pinned at the site of an accident near {p:Turner's Logging Camp}. He feared bleeding out before help came.",
+    "Curly was trapped and alone, with wild animals about. Help had to come from {p:Turner's Logging Camp}, and fast.",
+    "Word of the accident reached Hurley at {p:Turner's Logging Camp}. Curly had not come back from his lunch break, and now Hurley knew why.",
+    "The trapped lumberjack's call for help had reached the camp. Someone there would come for him before the animals did.",
+    false, {"LoreForever quest:94857 (wiki: in-game quest text)", "QuestieDB 94857 (Curly to Hurley)"})
+q(94861, "Helping Hands", "Riverglades", 39, "turner", 3,
+    "Curly had not come back from his lunch break, and Hurley feared there was little time. He set out to save the missing worker.",
+    "Hurley thought Curly foolish but a good worker all the same. He wanted company on the way to the place where Curly lay trapped.",
+    "Curly was freed from the accident. Hurley hoped he would heal well and come out of it with a little more sense.",
+    "The lumber crew had its worker back. Halligan Turner, who ran the camp, heard how Curly had been found.",
+    false, {"LoreForever quest:94861 (wiki: in-game quest text)", "QuestieDB 94861 (Hurley to Halligan Turner)"})
+q(94842, "Unsavory Plant Food", "Riverglades", 38, "turner", 2,
+    "Halligan Turner's lumber crew made its own fertilizer. It called for crawfish shells, manure and Mudfin murloc heads, one part to one part to two.",
+    "Before any planting could begin at the logging camp, the fertilizer had to be made. Manure lay at a ranch to the south, and the rest waited in the river.",
+    "Shells, manure and murloc heads went into Halligan Turner's fertilizer. The lumber crew had what it needed to start planting.",
+    "The fertilizer was made from the river's shells and heads and the ranch's manure. Halligan Turner could begin his planting.",
+    false, {"LoreForever quest:94842 (wiki: in-game quest text)", "QuestieDB 94842 (Halligan Turner)"})
+q(94843, "From Seed to Sprout", "Riverglades", 38, "turner", 3,
+    "While the crew cut trees, Halligan Turner had gathered their seeds. With the new fertilizer, he put together a kit for planting saplings.",
+    "The lumber camp grew new trees in place of those it felled. Saplings were to go into the ground around its work sites.",
+    "Saplings stood around the work sites of {p:Turner's Logging Camp}. New trees would grow where the old ones had been cut.",
+    "Halligan Turner's seeds went into the ground beside the work sites, fed by the fertilizer from the river and the ranch.",
+    false, {"LoreForever quest:94843 (wiki: in-game quest text)", "QuestieDB 94843 (Halligan Turner)"})
+q(94931, "Stolen Saws", "Riverglades", 38, "turner", 2,
+    "{p:Southern Watch} kept most gnolls off, but a few crept into the lumber camp at night. They carried off the mill's saw blades.",
+    "Halligan Turner needed his saw blades back. The gnoll camps in the {p:Bristle Hills} were where they had most likely gone, perhaps to be made into weapons.",
+    "The stolen saw blades came back to the lumber mill. Halligan Turner was spared the time and cost of replacing them.",
+    "The gnolls of the {p:Bristle Hills} lost the metal they had stolen. The mill had its saw blades again and could get back to work.",
+    false, {"LoreForever quest:94931 (wiki: in-game quest text)", "QuestieDB 94931 (Halligan Turner)"})
+-- Tessa Dawnbright (Alliance)
+q(95561, "Apple of My Eye", "Riverglades", 38, "dawnbright", 2,
+    "Baby Emma's cries rang through {p:Farholde Keep}. Her mother, Tessa Dawnbright, wanted fresh apples to make her a mash.",
+    "Tessa Dawnbright's husband was away for supplies, and her hands were full with a fussy child. Someone else had to find the apples.",
+    "Tessa Dawnbright had her fresh apples. She could make the mash she hoped would settle baby Emma.",
+    "The apples reached {p:Farholde Keep}. For a while Tessa had one less worry while her husband was away.",
+    false, {"LoreForever quest:95561 (wiki: in-game quest text)", "QuestieDB 95561 (Tessa Dawnbright)"})
+q(95913, "Fit for a Princess", "Riverglades", 38, "dawnbright", 2,
+    "Emma's father had made her a bassinet, but Tessa feared its blankets were too old. Warm coyote pelts would line it better.",
+    "Tessa Dawnbright rocked her crying daughter in {p:Farholde Keep}. Softer bedding might help Emma sleep and bring the keep some quiet.",
+    "Tessa found the coyote pelts warm and soft. They were for Emma's bed, she said, though she looked worn out herself.",
+    "Emma's bassinet would have its new lining of coyote pelts. Her tired mother was glad of them.",
+    false, {"LoreForever quest:95913 (wiki: in-game quest text)", "QuestieDB 95913 (Tessa Dawnbright)"})
+q(95961, "Stepped Out", "Riverglades", 38, "dawnbright", 3,
+    "Gray Dawnbright had gone out a while ago and not come back. Tessa thought he would be at {p:Powderfuse Port}, where he often went.",
+    "Emma lit up whenever she saw her father. Tessa wanted him home and said he shone as bright as the sun, so he would be easy to spot.",
+    "Gray Dawnbright was found at {p:Powderfuse Port}. He now knew that Tessa and Emma were waiting for him at the keep.",
+    "Word from home reached Gray at the port. His wife wanted to know why he had stayed away so long.",
+    false, {"LoreForever quest:95961 (wiki: in-game quest text)", "QuestieDB 95961 (Tessa Dawnbright to Gray Dawnbright)"})
+-- Watcher Cornelius (Alliance)
+q(95983, "A Feast for Buzzards", "Riverglades", 38, "cornelius", 2,
+    "A traveller's bones lay bleaching under the open sky, scored by teeth and claws. Nothing on them told who it had been.",
+    "Watcher Cornelius kept {p:Terral's Watch} close by. If anyone could read the marks on the gnawed skull, it was him.",
+    "Watcher Cornelius traced the claw marks on the skull with growing dread. Whatever had killed the traveller was now his trouble too.",
+    "The gnawed skull reached {p:Terral's Watch}. Cornelius had hoped to avoid such trouble, and now it had come to his post.",
+    true, {"LoreForever quest:95983 (wiki: in-game quest text)", "QuestieDB 95983 (Picked Carcass to Watcher Cornelius)"})
+q(95064, "Preventative Measures", "Riverglades", 39, "cornelius", 2,
+    "From {p:Terral's Watch}, Watcher Cornelius saw the orcs claim land by the river and spread into the plains. He wanted their advance halted.",
+    "The trainees of {p:Rog'mar} were the Horde's coming strength on the plains. Cornelius meant to thin their ranks before they pressed any farther.",
+    "Rog'mar trainees had fallen on the plains. Watcher Cornelius hoped it would curb the orcs' growing presence.",
+    "The Horde's push into the plains cost it trainees. Watcher Cornelius kept his post at {p:Terral's Watch} and watched the river.",
+    false, {"LoreForever quest:95064 (wiki: in-game quest text)", "QuestieDB 95064 (Watcher Cornelius)"})
+-- Farholde Keep against the Twilight (Alliance)
+q(94886, "The Western Front", "Riverglades", 44, "farholde", 3,
+    "A {p:Farholde} patrol had vanished along the western borders, Sergeant Riftan among them. Knight Commander Demar Brant wanted him found.",
+    "Ashe Amberhall's findings pointed to the central encampment of the Twilight's Hammer. Farholde feared its patrol had walked right into it near {p:Twilight's Shroud}.",
+    "Sergeant Riftan was found near {p:Twilight's Shroud}, far to the west. {p:Farholde} knew where its missing sergeant was at last.",
+    "The search for the lost patrol reached Sergeant Riftan. {p:Farholde} meant to handle the cleanup in {p:Sunnyglade} on its own meanwhile.",
+    false, {"LoreForever quest:94886 (wiki: in-game quest text)", "QuestieDB 94886 (Demar Brant to Sergeant Riftan)"})
+q(94890, "Bring Me His Head", "Riverglades", 46, "farholde", 4,
+    "Overlord Kilgar, an orc, hid deep in his keep in {p:Twilight's Shroud}. Sergeant Riftan wanted him brought down and his head brought back.",
+    "The rescued soldiers were eager to fight again. Sergeant Riftan meant to press the assault on Kilgar's keep while that strength held.",
+    "Overlord Kilgar was dead in his keep in {p:Twilight's Shroud}, and his head went back to Sergeant Riftan.",
+    "Kilgar no longer hid deep in his keep. Riftan held the proof in his hands, as he had asked.",
+    true, {"LoreForever quest:94890 (wiki: in-game quest text)", "QuestieDB 94890 (Sergeant Riftan)"})
+q(94983, "Twilight Mementos", "Riverglades", 42, "farholde", 3,
+    "Scouts brought Sergeant Riftan grim word of a Twilight's Hammer hideout. A concealed cave to the north gave the cult a foothold deep in the mountains.",
+    "Riftan wanted proof that the cultists at {p:Krol'dok Stronghold} had been beaten. Their bangles would serve.",
+    "Bangles taken from the cultists at {p:Krol'dok Stronghold} reached Sergeant Riftan. To him the mementos seemed cursed.",
+    "The Twilight's Hammer at {p:Krol'dok Stronghold} had taken losses. Riftan now held a satchel of their mementos, and he did not trust them.",
+    false, {"LoreForever quest:94983 (wiki: in-game quest text)", "QuestieDB 94983 (Sergeant Riftan)"})
+q(94997, "Lingering Essence", "Riverglades", 42, "farholde", 2,
+    "Riftan suspected the cultists' mementos held some energy. Ashe Amberhall at {p:Farholde Keep} was a respected scholar who could tell.",
+    "A satchel of cursed mementos had to go from Riftan's camp to {p:Farholde Keep}. Ashe Amberhall's field of study suited the task.",
+    "Ashe Amberhall feared Riftan's long fight with the cultists was clouding his judgment. Even so, she allowed his concerns might be founded and studied the objects.",
+    "The mementos lay before Ashe Amberhall at {p:Farholde Keep}. She turned her attention to whatever energies they held.",
+    false, {"LoreForever quest:94997 (wiki: in-game quest text)", "QuestieDB 94997 (Sergeant Riftan to Ashe Amberhall)"})
+q(94998, "Curios of Curiosity", "Riverglades", 42, "farholde", 2,
+    "Ashe Amberhall judged the mementos safe, though their origin was unknown. Their workmanship was intricate and unusual.",
+    "Melanie Sable might find a use for finely made curios. Ashe sent the satchel on to her with word that it was safe.",
+    "Melanie Sable received the satchel of mementos. Their craft was fine enough that she might put them to use.",
+    "The cultists' curios passed into Melanie Sable's hands, judged safe and still a puzzle as to where they came from.",
+    false, {"LoreForever quest:94998 (wiki: in-game quest text)", "QuestieDB 94998 (Ashe Amberhall to Melanie Sable)"})
+q(94893, "Delivering Closure", "Riverglades", 47, "farholde", 4,
+    "Marshal Ryan was dead. Demar Brant wanted his crest taken to Abigail Lawson in {p:Stormwind}, the woman Ryan had once meant to marry.",
+    "Abigail had never joined Demar and Ryan at {p:Farholde Keep}. The two had quarrelled, and Demar thought his own face would not be welcome.",
+    "Abigail Lawson spoke of Ryan's refusal to leave his home and of their long silence. She held his crest close and called him an idiot.",
+    "In {p:Cathedral Square}, Abigail called Demar a hero but warned that heroes bring danger to those near them. Ryan's crest stayed with her.",
+    false, {"LoreForever quest:94893 (wiki: in-game quest text)", "QuestieDB 94893 (Demar Brant to Abigail Lawson)"})
+-- Fuzzle the gnoll (both factions)
+q(94961, "Biting the Hand", "Riverglades", 40, "fuzzle", 3,
+    "Fuzzle the gnoll waved a bit of gold and offered a bargain. He wanted revenge and would pay well for help in getting it.",
+    "Twenty Twilight finger bones was Fuzzle's price before he would show what treasure he had hidden away.",
+    "Fuzzle had his twenty finger bones. The gnoll was ready to show the treasure he had promised.",
+    "Twenty Twilight finger bones lay in Fuzzle's paws, a first taste of his revenge. He began making ready to leave.",
+    true, {"LoreForever quest:94961 (wiki: in-game quest text)", "QuestieDB 94961 (Fuzzle)"})
+q(94963, "Biting the Hand", "Riverglades", 40, "fuzzle", 3,
+    "Fuzzle was ready to leave and wanted company. Anyone who tried to stop the pair would be torn to shreds, he snarled.",
+    "Fuzzle promised payment once the way was clear. Safety came first, and his treasure would wait at the end.",
+    "Fuzzle got clear of anyone who would have stopped him. His treasure turned out to be a hefty sum of gold, and he shared it.",
+    "Fuzzle's treasure was reached safely. The gold the gnoll had amassed changed hands as he had promised.",
+    true, {"LoreForever quest:94963 (wiki: in-game quest text)", "QuestieDB 94963 (Fuzzle to Fuzzle's Treasure)"})
+-- Clubtoe leaves the Twilight (Horde)
+q(95602, "Sickening Lights", "Riverglades", 40, "clubtoe", 2,
+    "Clubtoe smashed rock for Chogg'Zac in the caves beneath {p:Sunnyglade}. The shining circles the others drew made him feel sick.",
+    "The ogre Clubtoe wanted the glowing ritual circles broken, but feared Chogg'Zac's anger if he did it himself.",
+    "The Twilight ritual circles beneath {p:Sunnyglade} lay smashed. Clubtoe said he already felt better without their light.",
+    "The shining pictures, as Clubtoe called them, no longer glowed in the caves. Chogg'Zac's rituals had lost their circles.",
+    false, {"LoreForever quest:95602 (wiki: in-game quest text)", "QuestieDB 95602 (Clubtoe)"})
+q(95427, "Twilight No More!", "Riverglades", 41, "clubtoe", 4,
+    "Clubtoe's friends were dead, and he blamed Chogg'Zac. The promise to make ogres strong had been a lie.",
+    "In the cave beneath {p:Sunnyglade}, Clubtoe was done smashing rocks for Chogg'Zac. He wanted Chogg'Zac's heads.",
+    "Chogg'Zac was dead, and Clubtoe cried out in triumph. He would smash no more rocks for tinies and lose no more friends.",
+    "Clubtoe named himself Twilight no more. The ogre had turned on the cult that lied to him and his friends.",
+    false, {"LoreForever quest:95427 (wiki: in-game quest text)", "QuestieDB 95427 (Clubtoe)"})
+q(95418, "Spread the Word", "Riverglades", 40, "clubtoe", 3,
+    "Clubtoe was done with the Twilight's Hammer and meant to join Clugfist with many others. Chogg'Zac's head was to go to Tran'gul in {p:Rog'mar}.",
+    "Clubtoe would stay hidden until the coast was clear. Tran'gul at {p:Rog'mar} had to hear what the ogre had chosen.",
+    "Tran'gul learned that a Twilight's Hammer ogre had defected and spoken of others like him. He said they had to act at once.",
+    "Chogg'Zac's head reached {p:Rog'mar}. News of one ogre's defection could turn more of the cult's ogres.",
+    false, {"LoreForever quest:95418 (wiki: in-game quest text)", "QuestieDB 95418 (Clubtoe to Tran'gul)"})
+q(95420, "Land of Giants", "Riverglades", 40, "clubtoe", 4,
+    "The orcs of {p:Rog'mar} saw a chance to renew their old alliance with the ogres. Chogg's head was to be their token of friendship.",
+    "Reports placed the clan's home in a stronghold among the northern hills. Its ogres might hear the offer, if they did not trample the messenger first.",
+    "Clugfist took Chogg's head at {p:Bolder'ok} and knew Chogg'Zac had been defeated. He asked what was wanted of him.",
+    "The token of friendship had opened a door at {p:Bolder'ok}. The clan's leader was willing to hear the Horde out.",
+    false, {"LoreForever quest:95420 (wiki: in-game quest text)", "QuestieDB 95420 (Tran'gul to Clugfist)"})
+-- Hamur's tiny weapon (Horde)
+q(95183, "Step One: Rock", "Riverglades", 41, "hamur", 2,
+    "Hamur in {p:Bolder'ok} judged small folk too tiny for a proper ogre weapon. He offered to make a tiny one instead.",
+    "Only the best stones from the river outside {p:Bolder'ok} would do for Hamur's work. Not every rock was a good rock.",
+    "Hamur had his good river rocks. Work on a tiny weapon for a tiny creature could begin.",
+    "The river stones passed Hamur's judgment. In {p:Bolder'ok}, an ogre was making a weapon to fit small hands.",
+    false, {"LoreForever quest:95183 (wiki: in-game quest text)", "QuestieDB 95183 (Gorgegut, Hamur)"})
+q(96026, "Step Two: More Rock", "Riverglades", 41, "hamur", 3,
+    "Hamur's weapon needed a finishing touch, and only rock made rock stronger. He had seen small folk make Heavy Weightstones.",
+    "In {p:Bolder'ok}, Hamur wanted Heavy Weightstones to finish the weapon he was making. More rock, he said, was what it needed.",
+    "The Heavy Weightstones went into Hamur's weapon. Rock had made rock stronger, just as he said it would.",
+    "Hamur finished the tiny weapon in {p:Bolder'ok}, strengthened with the Heavy Weightstones small folk had made.",
+    false, {"LoreForever quest:96026 (wiki: in-game quest text)", "QuestieDB 96026 (Hamur)"})
+-- Bolder'ok against the Twilight's Hammer (Horde)
+q(95425, "Unworthy Champion", "Riverglades", 42, "bolderok", 3,
+    "Klunk had been Clugfist's champion, but he left {p:Bolder'ok} and took ogres with him to a cave east of the water.",
+    "Skullbasher was the mark of a champion in Clugfist's eyes. He called Klunk weak and wanted the weapon back.",
+    "Skullbasher came back to Clugfist. One day he would choose a new champion worthy of it.",
+    "Klunk no longer carried the weapon of a champion. Skullbasher was back in {p:Bolder'ok}, waiting for a worthier hand.",
+    false, {"LoreForever quest:95425 (wiki: in-game quest text)", "QuestieDB 95425 (Clugfist)"})
+q(95428, "Clugfist's Decree", "Riverglades", 41, "bolderok", 3,
+    "With the Twilight's Hammer beaten back, Clugfist allowed outsiders to stay in {p:Bolder'ok} for now. He wanted word sent that his clan would fight again soon.",
+    "Krom'rosh at {p:Rog'mar} waited for news from {p:Bolder'ok}. Clugfist expected his clan to see bloodshed again before long.",
+    "Krom'rosh heard Clugfist's decree. He saw the {p:Bolder'ok} clan as a possible ally for the Horde, if its trust was kept.",
+    "The ogres' fight to free themselves from the Twilight's Hammer reminded Krom'rosh of the Horde's own bloody past. He meant to earn their trust.",
+    false, {"LoreForever quest:95428 (wiki: in-game quest text)", "QuestieDB 95428 (Clugfist to Krom'rosh)"})
+q(94744, "The Wayward Warrior", "Riverglades", 43, "bolderok", 3,
+    "Da'grosh, brother of Krom'rosh, had gone ahead with a scouting party into the hills west of {p:Rog'mar}. Krom'rosh wanted help sent to his side.",
+    "The Twilight's Hammer had lost ground in {p:Sunnyglade}, and its ogre warriors had turned on it. The fight was moving to the cult's stronghold.",
+    "Da'grosh was found in the western hills near the cult's stronghold. The help his brother sent had reached him.",
+    "Krom'rosh's brother had company in the hills. The battle against the stronghold of the Twilight's Hammer could go on.",
+    false, {"LoreForever quest:94744 (wiki: in-game quest text)", "QuestieDB 94744 (Krom'rosh to Da'grosh)"})
+q(95431, "Rumblings of Discontent", "Riverglades", 41, "bolderok", 3,
+    "Da'grosh had found dissidents among the cult's ogres. They wanted the freedom their {p:Bolder'ok} kin had won.",
+    "A {p:Bolder'ok} warrior waited in a cave to the west, trying to rally his people. Da'grosh had heard of the fighting at Clugfist's side.",
+    "In the cave, Crag'rog the {p:Bolder'ok} warrior knew the newcomer as one who had fought for Clugfist.",
+    "Crag'rog had found an ally for his work among the dissident ogres. Their rising would not be his alone.",
+    false, {"LoreForever quest:95431 (wiki: in-game quest text)", "QuestieDB 95431 (Da'grosh to Crag'rog)"})
+q(95432, "Rise Up!", "Riverglades", 43, "bolderok", 3,
+    "Crag'rog wanted ogres freed from the Twilight, and he wanted them home for stew. Ogre miners could be recruited to the fight.",
+    "Word had reached Crag'rog that ogres were being freed. He meant to free more himself, starting with the miners.",
+    "Many ogres were free, Crag'rog said, and the weak and cowardly ones were dead. He counted only one coward left.",
+    "Ogre miners had joined Crag'rog's rising. The Twilight had fewer hands to work its mines.",
+    false, {"LoreForever quest:95432 (wiki: in-game quest text)", "QuestieDB 95432 (Crag'rog)"})
+q(95433, "Death to the Executioner", "Riverglades", 46, "bolderok", 5,
+    "Morg the executioner barred the ogres' way out of the Twilight in {p:Twilight's Shroud}. He was nearly as large as Clugfist and leaned on smaller allies for protection.",
+    "Clugfist wanted Morg's mace brought to {p:Bolder'ok}. With it, the Twilight's Hammer would know where the ogres stood.",
+    "Morg was dead, and his mace lay before Clugfist. The Twilight's Hammer had crumpled beneath the might of {p:Bolder'ok}, he said, and the ogres were free.",
+    "Clugfist praised the tricks that brought Morg down. Crag'rog stood with him, and the ogres of {p:Bolder'ok} counted themselves free.",
+    false, {"LoreForever quest:95433 (wiki: in-game quest text)", "QuestieDB 95433 (Crag'rog to Clugfist)"})
+q(94975, "A Token of Vengeance", "Riverglades", 42, "bolderok", 3,
+    "Scouts had seen Twilight's Hammer cultists moving beneath the rugged ground near {p:Krol'dok Stronghold}. Da'grosh wanted their hiding place found.",
+    "The cultists had caused great pain to the Horde's allies and were claiming the land. Da'grosh asked for fifteen of their ears as a message of vengeance.",
+    "Fifteen cultist ears reached Da'grosh. The Twilight's Hammer in the hidden caves near {p:Krol'dok Stronghold} had felt his vengeance.",
+    "The cultists' hiding place near {p:Krol'dok Stronghold} was found and bloodied. Da'grosh had his token of vengeance.",
+    false, {"LoreForever quest:94975 (wiki: in-game quest text)", "QuestieDB 94975 (Da'grosh)"})
+-- Friz Frazzlespark's deals
+q(95295, "I Know a Guy", "Riverglades", 40, "friz", 2,
+    "Friz Frazzlespark had a contact in {p:Booty Bay} named Ruzzgot. He got goods from the local pirates, freebooters as Friz called them.",
+    "Friz said little of the business. Caravaneer Ruzzgot in {p:Booty Bay} would explain the rest of it.",
+    "Caravaneer Ruzzgot was found in {p:Booty Bay}. Friz's contact was ready to explain what came next.",
+    "Word from {p:Powderfuse Port} reached Ruzzgot in {p:Booty Bay}. The next part of Friz's dealings would go through him.",
+    false, {"LoreForever quest:95295 (wiki: in-game quest text)", "QuestieDB 95295 (Friz Frazzlespark to Caravaneer Ruzzgot)"})
+q(95219, "From Port to Port", "Riverglades", 41, "friz", 2,
+    "A customer at {p:Feathermoon Stronghold} in {p:Feralas} wanted a cask of Powderfuse Port. Friz Frazzlespark had one packed airtight for the long trip.",
+    "The cask was packed with care, but something could still set it off. It had to reach Mardrack Greenwell in one piece.",
+    "The cask of Powderfuse Port reached Mardrack Greenwell at {p:Feathermoon Stronghold}. It had come the long way from the Riverglades without going off.",
+    "Friz Frazzlespark's distant customer had his cask. Nothing had set it off on the way.",
+    false, {"LoreForever quest:95219 (wiki: in-game quest text)", "QuestieDB 95219 (Friz Frazzlespark to Mardrack Greenwell)"})
+-- Powderfuse Port odd jobs
+q(95982, "Not My Circus", "Riverglades", 38, "port", 2,
+    "People kept leaving their horses, wolves and other beasts with Jasper Geartoggle at {p:Powderfuse Port}. The owners blamed him when one died or ran off.",
+    "Jasper's animals were hungry. Without Briny Seafood Stew to keep them in check, hunger would drive them into a stampede.",
+    "The abandoned animals at {p:Powderfuse Port} were fed on Briny Seafood Stew. Jasper Geartoggle was spared a stampede for now.",
+    "Jasper had stew for the beasts in his care. For now the horses and wolves left with him stayed fed and calm.",
+    false, {"LoreForever quest:95982 (wiki: in-game quest text)", "QuestieDB 95982 (Jasper Geartoggle)"})
+q(95792, "Clear 'em Out", "Riverglades", 42, "gelinda", 2,
+    "Gelinda Coppergleam had found untapped mineral deposits in the cave behind her. Cinderscale dragons stood in the way of her mining crew.",
+    "Gelinda Coppergleam planned a mining venture. She offered payment now and a share later, if the cave turned a profit.",
+    "Cinderscale whelps and warriors were cleared from the cave. Gelinda could bring in her mining crew at last.",
+    "The way to the mineral deposits was open. Gelinda Coppergleam promised a cut if her venture paid off.",
+    false, {"LoreForever quest:95792 (wiki: in-game quest text)", "QuestieDB 95792 (Gelinda Coppergleam)"})
+-- Rog'mar's troubles (Horde)
+q(94535, "Bristle Hills Bandits", "Riverglades", 38, "rogmar", 2,
+    "Gnolls in the {p:Bristle Hills} had attacked allied miners in the hills to the south. Kreza Darkthorn wanted the stolen ore back.",
+    "Resources were scarce at {p:Rog'mar}, and Kreza Darkthorn kept its forge going. The miners' losses had to be taken back from the gnoll camps.",
+    "The ore was back with Kreza Darkthorn. Fire would erase any marks or scent left behind, she said.",
+    "The gnoll camps in the {p:Bristle Hills} lost their stolen ore. Kreza meant to burn away any trace of where it had been.",
+    false, {"LoreForever quest:94535 (wiki: in-game quest text)", "QuestieDB 94535 (Kreza Darkthorn)"})
+q(94672, "Encroaching Twilight", "Riverglades", 41, "rogmar", 3,
+    "The Twilight's Hammer had ravaged a human settlement west of {p:Rog'mar}. Tran'gul feared the outpost would be next.",
+    "In {p:Sunnyglade}, the cult had begun its campaign against those it called heretics. Tran'gul wanted its raiders, shadowmancers and neophytes thinned.",
+    "Twilight raiders, shadowmancers and neophytes fell in {p:Sunnyglade}. The cult's foothold near {p:Rog'mar} was weaker for it.",
+    "Tran'gul heard that the cult's numbers in {p:Sunnyglade} had been cut down. {p:Rog'mar} had a little more time.",
+    false, {"LoreForever quest:94672 (wiki: in-game quest text)", "QuestieDB 94672 (Tran'gul)"})
+q(95992, "WANTED: Ghostmaw", "Riverglades", 42, "rogmar", 3,
+    "Ghostmaw, a white crocolisk, stalked the rivers near {p:Rog'mar}. Not even the headhunters had caught it.",
+    "Tan'jani in {p:Rog'mar} had set up a contest. The first to bring back Ghostmaw's fang would claim the pot.",
+    "Ghostmaw's fang reached Tan'jani in {p:Rog'mar}. The white crocolisk would stalk the rivers no more, and the pot was claimed.",
+    "The headhunters' contest at Rog'mar was won at last. Ghostmaw was dead, and its fang lay before Tan'jani.",
+    false, {"LoreForever quest:95992 (wiki: in-game quest text)", "QuestieDB 95992 (WANTED poster to Tan'jani)"})
+-- Robbie's hat (Alliance)
+q(94923, "Hats Off", "Riverglades", 38, "robbie", 2,
+    "Robbie had lost the birthday hat his sister gave him while playing by the river. He suspected one of the murlocs had found it.",
+    "Robbie was not allowed near the murlocs. Asking his father or Ellie for help would give away where he had been.",
+    "Robbie had his birthday hat back from the river. His family need never learn where he had lost it.",
+    "The hat his sister gave him was safe again, and Robbie's trip to the murlocs stayed a secret.",
+    false, {"LoreForever quest:94923 (wiki: in-game quest text)", "QuestieDB 94923 (Robbie Holmsby)"})
+fallback("A Feast for Buzzards", "Riverglades", "cornelius", "95983, 96103",
+    "A picked carcass lay out on the plains, its bones scored by teeth and claws.",
+    "The gnawed skull of an unknown traveller might show someone what had brought the traveller down.",
+    "The gnawed skull went to someone who knew how to read the marks of teeth and claws.",
+    "Whatever had killed the traveller on the plains had left its mark, and now someone was reading it.")
+fallback("Biting the Hand", "Riverglades", "fuzzle", "94961, 94963",
+    "Fuzzle the gnoll wanted revenge and waved a little gold at anyone who might help him get it.",
+    "A gnoll named Fuzzle had treasure to share, though he had a grudge to settle first.",
+    "Fuzzle's bargain moved one step closer to paying out the treasure the gnoll had promised.",
+    "One part of Fuzzle's revenge was done, and the gnoll still owed what he had promised.")
+
+---------------------------------------------------------------- Southern Watch (Alliance)
+q(94678, "Gnoll Infestation", "Riverglades", 38, "southern_watch", 2,
+    "Redridge gnolls had spread across the hills beyond {p:Southern Watch}. {n:Cedric Dalton} said the way north had grown dangerous, and the folk outside {p:Farholde Keep} were at risk.",
+    "At Southern Watch, Cedric Dalton wanted the gnolls thinned. Mystics, trappers and brutes held the hills past his post.",
+    "The gnolls in the hills past Southern Watch had lost a good number of their mystics, trappers and brutes.",
+    "Cedric Dalton had his gnolls thinned. The way north from Southern Watch was a little less dangerous for a while.",
+    true, {"LoreForever quest:94678 (wiki: in-game quest text)", "QuestieDB 94678"})
+q(94679, "Snargl's Snout", "Riverglades", 40, "southern_watch", 3,
+    "Snargl was a notorious gnoll with a den in the {p:Bristle Hills}. Cedric Dalton believed gnolls prized strength above all, so killing their strongest would shake the rest.",
+    "{n:Cedric Dalton} of {p:Southern Watch} wanted Snargl's snout. With that gnoll dead, he hoped fear would spread through the Redridge ranks.",
+    "Snargl was dead in his den among the Bristle Hills. Cedric Dalton took the snout as a trophy and said it would soon be put to use.",
+    "Cedric Dalton had Snargl's snout. He meant the gnoll's death to put fear into the rest of Redridge's ranks.",
+    true, {"LoreForever quest:94679 (wiki: in-game quest text)", "QuestieDB 94679"})
+q(94999, "Eyes for the Watchman", "Riverglades", 36, "southern_watch", 2,
+    "{n:Watcher Fredericks} sometimes patrolled past Eleanor's ranch, and she had made him a small gift. She wanted her thanks to reach him.",
+    "Eleanor had a little brother to watch and a ranch to tend. Her care package had to go west to {p:Southern Watch} without her.",
+    "Watcher Fredericks received Eleanor's care package at Southern Watch. He promised to return the favor sometime.",
+    "Eleanor's gift reached Southern Watch. Watcher Fredericks was grateful and meant to repay her kindness one day.",
+    false, {"LoreForever quest:94999 (wiki: in-game quest text)", "QuestieDB 94999 (Eleanor Holmsby to Watcher Fredericks)"})
+---------------------------------------------------------------- Wheeler's Grange (Alliance)
+q(94613, "My Kingdom for a Horse", "Riverglades", 38, "wheeler", 2,
+    "Farholde's warhorses came from two nearby farms, and one of them, {p:Wheeler's Grange}, had lost every horse. Nobody knew why.",
+    "Without horses, {p:Farholde} had no cavalry for its campaign against the Horde. {n:Demar Brant} sent help to speak with Benjy at the grange.",
+    "Farholde's search for its lost warhorses began at Wheeler's Grange, with Benjy and his empty stables.",
+    "Benjy at Wheeler's Grange was ready to tell what he knew of the missing horses.",
+    false, {"LoreForever quest:94613 (wiki: in-game quest text)", "QuestieDB 94613 (Demar Brant to Benjy Wheeler)"})
+q(94615, "Foal Play", "Riverglades", 38, "wheeler", 2,
+    "The horses of Wheeler's Grange had been gone when their keeper rose to feed them. The ground around the stables might hold some clue.",
+    "Outside {p:Farholde}, animals, murlocs or orcs could all have taken the horses. {n:Benjy Wheeler} needed the field narrowed, since the horses were his living.",
+    "The clues by the stables pointed to coyotes. Some horses had been taken, and others had fled in fear.",
+    "The search around the stables told Benjy Wheeler that coyotes had come for the herd at Wheeler's Grange.",
+    false, {"LoreForever quest:94615 (wiki: in-game quest text)", "LoreForever quest:94618 (wiki: in-game quest text) for the coyotes", "QuestieDB 94615"})
+q(94618, "Wheeler's Fleeing Steeds", "Riverglades", 38, "wheeler", 2,
+    "Coyotes had taken most of the horses at {p:Wheeler's Grange}, and the rest had bolted. Benjy wanted the runaways found before the coyotes came back.",
+    "A frightened horse would not follow a stranger. {n:Benjy Wheeler} handed over a sack of feed to win one's trust.",
+    "One of the runaway horses took the feed and calmed down. It was ready to be led home.",
+    "Out in the open country, a horse from Wheeler's Grange had been found alive. The feed had won it over.",
+    false, {"LoreForever quest:94618 (wiki: in-game quest text)", "QuestieDB 94618"})
+q(94992, "Rescue Roundup", "Riverglades", 38, "wheeler", 3,
+    "The lost horse was called Biscuit. She bowed her head and nudged an arm, ready to follow her finder back to {p:Wheeler's Grange}.",
+    "Biscuit had fled the coyotes with the rest of the Wheeler herd. Now she had to be walked home to {n:Benjy Wheeler}.",
+    "Biscuit was home at Wheeler's Grange, and the Wheelers were grateful. The grange was open for business again.",
+    "With Biscuit back, Wheeler's Grange was in business once more. She would be alone in the stables for a while, and Wheeler hoped to find her stable-mates.",
+    false, {"LoreForever quest:94992 (wiki: in-game quest text)", "QuestieDB 94992 (Lost Horse to Benjy Wheeler)"})
+q(94614, "Freshwater Fiends", "Riverglades", 38, "wheeler", 2,
+    "Mudfin murlocs had settled along the river near {p:Wheeler's Grange}. They harmed the farmer's animals and the wildlife around them.",
+    "The Mudfins had taken over the farmer's favorite fishing spot. He wanted their oracles and warriors cut down, and the folk of the Riverglades would welcome it.",
+    "Mudfin oracles and warriors lay dead along the river by Wheeler's Grange. The farmer's animals were safer for it.",
+    "Fewer murlocs crowded the river near Wheeler's Grange. The farmer had a chance at his favorite fishing spot again.",
+    false, {"LoreForever quest:94614 (wiki: in-game quest text)", "QuestieDB 94614 (Benjy Wheeler)"})
+q(95330, "Love Thy Neighbor", "Riverglades", 37, "wheeler", 2,
+    "{n:Cassandra Wheeler} farmed north of Farholde and sold her harvest there. What remained she set aside for those who could use a lift.",
+    "The loggers at {p:Turner's Logging Camp} lived mostly on meat and bread. Cassandra Wheeler sent her surplus fruit and vegetables to their foreman, Halligan Turner.",
+    "Halligan Turner accepted the produce with gratitude and meant to share it among his workers. He hoped to repay Cassandra's kindness in time.",
+    "Fruit and vegetables from the Wheeler farm reached Turner's Logging Camp. The loggers would have something besides meat and bread.",
+    false, {"LoreForever quest:95330 (wiki: in-game quest text)", "QuestieDB 95330 (Cassandra Wheeler to Halligan Turner)"})
+---------------------------------------------------------------- Rog'mar (Horde)
+q(95955, "Stick 'Em", "Riverglades", 39, "tanjani", 2,
+    "{n:Tan'jani} had spears at {p:Rog'mar} and wanted them thrown well. The Freshwater Crocolisks of the river made his practice targets.",
+    "A headhunter had to strike from a distance. Tan'jani warned that the crocolisks were dangerous and would snap up anyone too slow.",
+    "Tan'jani praised the spear work on the crocolisks. He saw the makings of a real headhunter and asked to be remembered if fame came.",
+    "The crocolisks of the Riverglades had served as targets. Tan'jani was pleased, and hoped his pupil would remember him once well known.",
+    false, {"LoreForever quest:95955 (wiki: in-game quest text)", "QuestieDB 95955"})
+q(94532, "Gnoll Infestation", "Riverglades", 38, "neza", 2,
+    "Redridge gnolls still held the hills southwest of {p:Rog'mar}. {n:Neza Bloodsnout} said they disrupted trade and troubled every traveler.",
+    "The Twilight's spread had already cut the gnolls' numbers. Neza Bloodsnout wanted the rest cleared so that allies could pass.",
+    "The hills southwest of Rog'mar held fewer mystics, trappers and brutes. Neza Bloodsnout had her path a little clearer.",
+    "Neza Bloodsnout's gnolls had been driven back. Travelers out of Rog'mar faced fewer of them in the hills.",
+    true, {"LoreForever quest:94532 (wiki: in-game quest text)", "QuestieDB 94532"})
+q(96109, "A Hunter's Quiver", "Riverglades", 40, "neza", 2,
+    "A hunter needed a quiver that held many arrows without slowing its wearer. {n:Neza Bloodsnout} said lion pelts suited life on the plains.",
+    "The lions gathered on a hill south of {p:Rog'mar}. Neza Bloodsnout warned that they hunted in packs and could surround anyone careless.",
+    "Neza Bloodsnout had prized lion hides for a new quiver. The lions on the southern hill were fewer.",
+    "The hides from the lion hill reached Neza at Rog'mar. A sturdy quiver could now be made from them.",
+    false, {"LoreForever quest:96109 (wiki: in-game quest text)", "QuestieDB 96109"})
+q(95162, "Paletusk Harvesting", "Riverglades", 41, "bolderok", 2,
+    "{n:Na'zok} kept a ranch near {p:Bolder'ok}, and the ogres let Na'zok stay while the meat kept coming. Lately they had begun to eye Na'zok as their next meal.",
+    "As the war advanced, the need for food grew. Na'zok wanted paletusk meat enough for the ogres, with some left over for {p:Rog'mar}.",
+    "Na'zok had a fresh supply of paletusk meat. The ogres of Bolder'ok had something else to eat for now.",
+    "The boar meat reached Na'zok's ranch. There was enough for the hungry ogres and some to send to Rog'mar.",
+    false, {"LoreForever quest:95162 (wiki: in-game quest text)", "QuestieDB 95162"})
+q(94745, "Carving a Path", "Riverglades", 44, "shroud", 3,
+    "{n:Da'grosh} called the Twilight's Hammer cowards. Their fortress, {p:Twilight's Shroud}, lay just west of his position.",
+    "Da'grosh scorned the cult's reliance on devilry and ancient gods. True strength rested in one's own hands, he insisted, and the cult needed to learn how vulnerable it was.",
+    "Fanatics, corrupters and champions of the Twilight's Hammer fell at the Twilight's Shroud. The cult had been shown its weakness, as Da'grosh wished.",
+    "The Twilight's Shroud had lost a share of its defenders. Da'grosh's faith in strength over devilry had been put to the test.",
+    false, {"LoreForever quest:94745 (wiki: in-game quest text)", "QuestieDB 94745"})
+---------------------------------------------------------------- Farholde Cathedral (Alliance)
+q(95603, "Bats in the Belfry", "Riverglades", 38, "church", 2,
+    "Dusk bats roosted in the upper floors of {p:Farholde Cathedral}. {n:Sister Rowland} wanted the church kept in working order.",
+    "Sister Rowland and Brother Lowley now served Farholde in plainer ways, and the church had fallen into disuse. She hoped the Light could return there when the fighting ended.",
+    "The bats were cleared from the cathedral's upper floors. The church was a little closer to the use Sister Rowland hoped for.",
+    "Farholde Cathedral was free of its roosting bats. Sister Rowland feared the fighting would last a long while, yet the church would be ready.",
+    false, {"LoreForever quest:95603 (wiki: in-game quest text)", "QuestieDB 95603"})
+q(95613, "Keeping the Light On", "Riverglades", 38, "church", 2,
+    "No service was held at the church anymore. {n:Sister Rowland} still kept candles burning on the graves in its crypt, so the fallen would be remembered.",
+    "Sister Rowland needed Holy Candles. Her friend Marla, in the house just outside the church, might have some to spare.",
+    "Sister Rowland had her Holy Candles. The flames in the crypt could keep burning for the dead.",
+    "Fresh candles reached Sister Rowland at Farholde Keep. To her, each flame meant the sacrifices of the fallen were not in vain.",
+    false, {"LoreForever quest:95613 (wiki: in-game quest text)", "QuestieDB 95613"})
+q(95615, "In Memoriam", "Riverglades", 38, "church", 3,
+    "On three graves in the chapel graveyard, the old flames had gone out. {n:Sister Rowland} wanted fresh candles set there.",
+    "Sister Rowland believed small rites kept the church alive. She asked for memorial candles to be lit for the dead of {p:Farholde Keep}.",
+    "Three graves in the chapel graveyard had candles burning again. The fallen of Farholde were given a quiet remembrance.",
+    "New memorial candles burned in the graveyard by the chapel. Sister Rowland's church had one more sign of life.",
+    false, {"LoreForever quest:95615 (wiki: in-game quest text)", "QuestieDB 95615"})
+q(96081, "Wound Dressings", "Riverglades", 40, "church", 2,
+    "Quality cloth was running short at {p:Farholde Keep}. The keep could not make its own and relied on goblin imports or cloth taken from orcs.",
+    "{n:Brother Lowley} needed cloth for bandages to save lives among Farholde's fighters. Without it, he might be cutting up old shirts.",
+    "Brother Lowley had mageweave enough for a new store of bandages. The old shirts could stay shirts for now.",
+    "Farholde's bandage supply was replenished with mageweave. Brother Lowley could dress the wounds of the keep's fighters a while longer.",
+    false, {"LoreForever quest:96081 (wiki: in-game quest text)", "QuestieDB 96081"})
+---------------------------------------------------------------- Friz Frazzlespark's trades
+q(94925, "A Fur Trade", "Riverglades", 39, "friz", 2,
+    "Farholde prized its independence but still traded for some goods. A dealer at {p:Powderfuse Port} sent specialty munitions, and now the dealer wanted lion fur.",
+    "A pride of lions lived atop a large hill in the middle of the plains. A watcher of {p:Farholde} needed eight of their prized hides for a trade.",
+    "Eight prized lion hides were gathered from the pride on the hill. Farholde's side of the trade was ready.",
+    "The lions of the central hill had given up their hides. The dealer at Powderfuse Port could expect the bundle soon.",
+    false, {"LoreForever quest:94925 (wiki: in-game quest text)", "QuestieDB 94925 (giver Watcher Cornelius; the LF text names Watcher Terral, so the watcher is left unnamed)"})
+q(94928, "A Few Furs for Friz", "Riverglades", 39, "friz", 2,
+    "{n:Watcher Cornelius} had arranged the trade already. The bundle of lion hides only had to reach {n:Friz Frazzlespark} at {p:Powderfuse Port}.",
+    "Friz Frazzlespark was waiting at the goblin port for a bundle of lion hides. She was to be told they came from Cornelius.",
+    "Friz Frazzlespark had her lion hides, sent from Cornelius at Farholde. The furs had reached the dealer.",
+    "The bundle of hides changed hands at Powderfuse Port. Farholde's trade with Friz Frazzlespark was kept.",
+    false, {"LoreForever quest:94928 (wiki: in-game quest text)", "QuestieDB 94928 (Watcher Cornelius to Friz Frazzlespark)"})
+q(95288, "Smuggler's Paradise", "Riverglades", 43, "friz", 3,
+    "Eastsea pirates had taken a shipment of goods from {n:Friz Frazzlespark}. She admitted she had stolen the goods first.",
+    "At {p:Powderfuse Port}, Friz wanted her goods back from the Eastsea pirates. She called it a first lesson in dealing with backstabbers.",
+    "The goods were back with Friz Frazzlespark. She said her first lesson had been learned well and offered her wisdom free of charge.",
+    "Friz had her stolen goods again. She was pleased with her new lackey, and already had another job in mind.",
+    false, {"LoreForever quest:95288 (wiki: in-game quest text)", "QuestieDB 95288"})
+q(95293, "Smuggler's Special", "Riverglades", 42, "friz", 3,
+    "Goods taken from the Eastsea pirates were meant to come straight to Friz. She believed {n:Captain Bentcoin} was trying to muscle in on her turf.",
+    "Friz packed a crate called The Friz Special for Captain Bentcoin, whose ship lay off {p:Eastwind Shore}. She named it her second lesson.",
+    "Captain Bentcoin threatened to keelhaul whoever came aboard, then took the crate. He read it as a sign that Friz knew she was beaten. Then he heard ticking.",
+    "The Friz Special reached Captain Bentcoin's ship on Eastwind Shore. The captain thought he had won, until a ticking sound came from the crate.",
+    false, {"LoreForever quest:95293 (wiki: in-game quest text)", "QuestieDB 95293 (Friz Frazzlespark to Captain Bentcoin)"})
+q(94930, "Lost Shipping Crate", "Thousand Needles", 38, "friz", 2,
+    "A lost crate carried a handwritten label. It belonged to {n:Friz Frazzlespark} of {p:Powderfuse Port}, and it was not to be opened without supervision.",
+    "The crate's label held a map with a red circle on a southeastern shore. It named Friz at Powderfuse Port in the Riverglades as the place to return it.",
+    "The lost crate was returned to Friz Frazzlespark at Powderfuse Port, as its label asked.",
+    "Friz Frazzlespark had her shipping crate again. It had come all the way back to the Riverglades.",
+    true, {"LoreForever quest:94930 (wiki: in-game quest text)", "QuestieDB 94930 (zone 400, object Lost Shipping Crate to Friz Frazzlespark)"})
+---------------------------------------------------------------- Farholde and the Twilight's Hammer (Alliance)
+q(94885, "Field Marshal's Log", "Riverglades", 40, "farholde", 3,
+    "A log tracked the Twilight's Hammer forces moving through the Riverglades. Its author was nowhere to be found.",
+    "{n:Demar Brant} at {p:Farholde Keep} was waiting for the Field Marshal's Log. Its notes might show where the cult had been moving.",
+    "Demar Brant said the notes came too late. Farholde already knew the dangers inside {p:Sunnyglade}.",
+    "The log reached Demar Brant. He was troubled that the dangers of Sunnyglade had been found by someone else too.",
+    false, {"LoreForever quest:94885 (wiki: in-game quest text)", "QuestieDB 94885"})
+q(94879, "Scraps of Knowledge", "Riverglades", 40, "farholde", 3,
+    "{n:Ashe Amberhall} believed the attack on {p:Sunnyglade} was the cult's latest of several. She suspected the Twilight's Hammer planned its strikes from one central place.",
+    "Demar had sent troops, yet ruined Sunnyglade was beyond recovery. Ashe Amberhall wanted the cult's misplaced documents gathered from the city.",
+    "Ashe Amberhall had a stack of Twilight documents from Sunnyglade. She could begin to piece together what the cult intended.",
+    "Scraps of the cult's writing reached Farholde Keep. Ashe Amberhall had more to study on the Twilight's Hammer than before.",
+    false, {"LoreForever quest:94879 (wiki: in-game quest text)", "QuestieDB 94879 (Ashe Amberhall; the LF text spells Amberall)"})
+q(94887, "Saving Marshal Ryan", "Riverglades", 47, "farholde", 4,
+    "Marshal Ryan was one of the Alliance's finest scouts. His last reports placed him near a Twilight's Hammer fortress to the west.",
+    "{n:Demar Brant} wanted Marshal Ryan found inside {p:Twilight's Shroud}. Ryan's own log went along, in case it held clues.",
+    "Marshal Ryan was found at last within the Twilight's Shroud. The Alliance's missing scout was alive when found.",
+    "Deep in the Twilight's Shroud, near the cult's fortress, Marshal Ryan was located. His trail had ended there.",
+    false, {"LoreForever quest:94887 (wiki: in-game quest text)", "QuestieDB 94887 (Demar Brant to Marshal Ryan)"})
+q(94892, "Dying Wish", "Riverglades", 47, "farholde", 5,
+    "Marshal Ryan was dying. He gave up his crest and asked that Knight Commander Demar Brant be warned.",
+    "As his eyes grew dull, Marshal Ryan spoke of home and of Abigail. His crest, the sign of his rank, had to reach {p:Farholde Keep}.",
+    "Marshal Ryan's crest reached Knight Commander Demar Brant at Farholde Keep, along with the marshal's last warning.",
+    "Demar Brant held the crest of Marshal Ryan. The scout's last words had been that he should have come home to Abigail.",
+    false, {"LoreForever quest:94892 (wiki: in-game quest text)", "QuestieDB 94892 (Marshal Ryan to Demar Brant)"})
+q(94982, "Eye of Mugg", "Riverglades", 45, "farholde", 4,
+    "Scouts had found caves hidden along the mountains to the northwest. Many who went in to learn more had not come back.",
+    "Watchers had seen Twilight figures slip in and out of the caves in darkness. {n:Demar Brant} wanted the stronghold found and its leader dead.",
+    "The hidden stronghold of {p:Krol'dok} had been found, and its leader was dead. Commander Brant had the proof he asked for.",
+    "Proof of the Krol'dok leader's death reached Commander Brant. The Twilight presence in the caves had lost its head.",
+    true, {"LoreForever quest:94982 (wiki: in-game quest text)", "QuestieDB 94982"})
+q(94894, "The Twilight Threat", "Riverglades", 45, "farholde", 4,
+    "Farholde's campaign had begun as a fight to drive the Horde from its homeland. Now cult activity had risen sharply, and Farholde feared enemies on two fronts.",
+    "Lady Amberhall had heard of the fighting against the Twilight's Hammer. Farholde sent its evidence, the head of Kilgar, to {n:Bolvar Fordragon} in {p:Stormwind Keep}.",
+    "Bolvar Fordragon heard Farholde's warning and refused. The Alliance fought a far wider war and could spare nothing for one hamlet's feud.",
+    "In Stormwind Keep, Bolvar said the Horde had razed more homes than those in the Riverglades. He had little hope that Brant would set his pride aside and bring his cavalry to the Alliance.",
+    false, {"LoreForever quest:94894 (wiki: in-game quest text)", "QuestieDB 94894 (Demar Brant to Highlord Bolvar Fordragon)"})
+---------------------------------------------------------------- Farholde against Rog'mar (Alliance)
+q(95426, "Rog'mar Supplies", "Riverglades", 39, "farholde_war", 2,
+    "Supply shipments sat at the training grounds north of {p:Rog'mar}. Deliveries were hard to come by there, so their loss would hurt.",
+    "{n:Watcher Cornelius} saw a chance to slow the orcs' growth. Taking Rog'mar's supplies could leave its fighters less ready for battle.",
+    "Rog'mar's supply shipments were taken from its training grounds. The Horde's preparations there would be slowed.",
+    "Watcher Cornelius had the stolen shipments. Rog'mar would wait longer for what it needed to make ready for battle.",
+    false, {"LoreForever quest:95426 (wiki: in-game quest text)", "QuestieDB 95426 (Watcher Cornelius)"})
+q(95912, "WANTED: Blademaster Kaijo", "Riverglades", 42, "farholde_war", 4,
+    "{n:Ember Bladewhisper} feared that every fallen orc was replaced by a more capable one. She believed a blademaster named Kaijo was training them.",
+    "Kaijo was likely at the trainee camp north of the Horde outpost. Ember Bladewhisper wanted his banner brought to {p:Farholde Keep}.",
+    "Blademaster Kaijo's banner reached Ember Bladewhisper at Farholde Keep. She hoped it would show her trainees that the Horde was nothing to fear.",
+    "Ember Bladewhisper had the blademaster's banner. Her soldiers' resolve had been fading, and she meant the trophy to lift it.",
+    false, {"LoreForever quest:95912 (wiki: in-game quest text)", "QuestieDB 95912 (Wanted poster to Ember Bladewhisper)"})
+q(95984, "Song of the Strider", "Riverglades", 39, "cornelius", 3,
+    "Near {p:Terral's Watch}, {n:Watcher Cornelius} found the marks of an unusually large lion. He took it for the leader of a nearby pride.",
+    "A man-eater prowling under his watch would make Demar furious. Cornelius planned to lure the lion with a whistle like a wounded tallstrider's cry.",
+    "Watcher Cornelius had an intact tallstrider beak. He could make the whistle that would call the lion out.",
+    "The tallstrider beak reached Cornelius in one piece. His lure for the great lion could now be made.",
+    true, {"LoreForever quest:95984 (wiki: in-game quest text)", "QuestieDB 95984"})
+---------------------------------------------------------------- Bolder'ok: the Bloodmaster's Ring (Horde)
+q(94668, "Bloodmaster's Ring", "Riverglades", 41, "ring", 3,
+    "Twilight ogres judged weak had been smashed as a challenge. The next step led to {n:Jezap}, the goblin of the {p:Bloodmaster's Ring}.",
+    "At {p:Bolder'ok}, the Bloodmaster and the goblin Jezap were watching. They meant to judge who belonged near the precipice of power.",
+    "Jezap at the Bloodmaster's Ring had heard of the smashed Twilight ogres. The Bloodmaster's judgement had begun.",
+    "Word of the Twilight ogres reached the goblin Jezap. The newcomer to the ring was now under the Bloodmaster's eye.",
+    true, {"LoreForever quest:94668 (wiki: in-game quest text)", "QuestieDB 94668 (Clugfist to Jezap Jinglesprocket)"})
+q(94669, "Pay to Play", "Riverglades", 41, "ring", 2,
+    "A collector stood at the entrance to the {p:Bloodmaster's Ring}. Entry cost a safety deposit, said to be for the fighter's own safety.",
+    "Refusing to pay had a price too. The collector threatened to tell {n:Clugfist} that the newcomer would not prove their strength.",
+    "The safety deposit was paid to the collector. The newcomer now qualified to fight in the Bloodmaster's Ring.",
+    "With the deposit handed over, the collector had nothing to tell Clugfist. The way into the ring was open.",
+    false, {"LoreForever quest:94669 (wiki: in-game quest text)", "QuestieDB 94669"})
+q(94670, "Bloodmaster's Ring", "Riverglades", 41, "ring", 2,
+    "The ring's goblin put Buzzbeak forward for a first fight. He promised fame and called the bout an easy one.",
+    "Buzzbeak was a flighty fiend, the goblin warned, that brought down its foes and took their belongings. Fame was promised to any who entered the {p:Bloodmaster's Ring}.",
+    "Buzzbeak was beaten in the first bout of the Bloodmaster's Ring. The promised fame had its start.",
+    "The easy first fight had gone as the goblin expected. Buzzbeak lay defeated in the ring.",
+    true, {"LoreForever quest:94670 (wiki: in-game quest text)", "QuestieDB 94670"})
+q(94739, "Bloodmaster's Ring", "Riverglades", 42, "ring", 2,
+    "The announcer was working up the crowd, and Kronk was the next contestant. He was not very bright, the announcer said, yet good at pummeling anything in his path.",
+    "The pit of the {p:Bloodmaster's Ring} waited for the next bout. The announcer said he and Kronk went way back.",
+    "Kronk went down in the pit of the Bloodmaster's Ring, and the crowd had its bout.",
+    "Kronk was beaten in the pit. The announcer's old friend had met someone he could not pummel.",
+    true, {"LoreForever quest:94739 (wiki: in-game quest text)", "QuestieDB 94739"})
+q(94962, "Bloodmaster's Ring", "Riverglades", 42, "ring", 2,
+    "A few wins did not make a champion, the ring's goblin said. He set Bonegnaw as the next opponent and promised a surprise.",
+    "The ogres of {p:Bolder'ok} wanted a battle worth watching. Bonegnaw was their next entertainment in the Bloodmaster's Ring.",
+    "Bonegnaw was beaten. The goblin disliked how the bout reflected on him, though the ogres seemed entertained.",
+    "The ogres enjoyed the fight with Bonegnaw. The goblin warned against taking any pride in the outcome.",
+    true, {"LoreForever quest:94962 (wiki: in-game quest text)", "QuestieDB 94962"})
+q(94964, "Bloodmaster's Ring", "Riverglades", 43, "ring", 3,
+    "The announcer had kept the crowd excited, and now he called Mog'thar as the next contender. Mog'thar, he said, was no joke.",
+    "The crowd at the {p:Bloodmaster's Ring} wanted its excitement kept going. The announcer gave them Mog'thar next.",
+    "Mog'thar fell in the Bloodmaster's Ring. The contender the announcer called no joke had been beaten.",
+    "The bout with Mog'thar was over, and the crowd at the ring had seen its next contender beaten.",
+    true, {"LoreForever quest:94964 (wiki: in-game quest text)", "QuestieDB 94964"})
+q(94733, "Our Ogre Friend", "Riverglades", 41, "ring", 2,
+    "After a few wins, Jezap had an errand. Snufflesnout, the pet boar of {n:Chub'chob}, needed food, and Jezap said his work kept him busy.",
+    "Gobam lived east of Clugfist's clubhouse in {p:Bolder'ok}. Jezap hoped the shy Gobam would help feed Chub'chob's pet boar.",
+    "Gobam disliked Jezap, he said, yet would help for Chub'chob's sake. The two were good friends.",
+    "Gobam agreed to help with Snufflesnout's food. Chub'chob was his friend, whatever he thought of the goblin.",
+    false, {"LoreForever quest:94733 (wiki: in-game quest text)", "QuestieDB 94733 (Jezap Jinglesprocket to Gobam)"})
+q(94734, "A Boar's Delight", "Riverglades", 41, "ring", 2,
+    "Snufflesnout loved good food, and {n:Gobam} wanted to make her something special. He needed sweet berries and riverweed.",
+    "Chub'chob's pet boar deserved a proper treat, by Gobam's reckoning. The treat called for sweet berries and plants from the river.",
+    "Gobam had his sweet berries and riverweed. A special treat for Snufflesnout could be made.",
+    "The berries and river plants reached Gobam. Snufflesnout's treat was ready to be put together in Bolder'ok.",
+    false, {"LoreForever quest:94734 (wiki: in-game quest text)", "QuestieDB 94734"})
+q(94737, "A Treat for a Friend", "Riverglades", 41, "ring", 2,
+    "Gobam handed over a bundle of goods for Snufflesnout. She would snort with happiness at the sight, he said.",
+    "The treat for Chub'chob's boar had to reach {n:Jezap Jinglesprocket}. Gobam also wanted the goblin told to talk less.",
+    "Jezap Jinglesprocket had the treat for Snufflesnout. Keeping her happy, he joked, really meant keeping Chub'chob happy.",
+    "Gobam's bundle reached Jezap, along with the message to talk less. Jezap had promised to look after Snufflesnout.",
+    false, {"LoreForever quest:94737 (wiki: in-game quest text)", "QuestieDB 94737 (Gobam to Jezap Jinglesprocket)"})
+q(94965, "Bloodmaster's Ring", "Riverglades", 44, "ring", 4,
+    "Jezap set out Snufflesnout's favorite treat before the bout. The sight of it would rouse Chub'chob's boar and draw her into the ring.",
+    "Proving strength to the ogres mattered above all, Jezap said. The next trial was Snufflesnout herself, though {n:Chub'chob} might take it badly.",
+    "Snufflesnout was beaten in the Bloodmaster's Ring. The fight left a mess with the ogres, and Chub'chob's anger was now a danger.",
+    "Chub'chob's companion had fallen in the ring. Care was needed around the ogres of {p:Bolder'ok} after that.",
+    true, {"LoreForever quest:94965 (wiki: in-game quest text)", "QuestieDB 94965"})
+q(95063, "Bloodmaster's Ring", "Riverglades", 45, "ring", 5,
+    "{n:Chub'chob}, Bloodmaster of {p:Bolder'ok}, had been angered in his own ring. He would have to be faced alone.",
+    "The attendant reminded fighters that the entry fee did not cover an accidental death. Chub'chob waited in the Bloodmaster's Ring.",
+    "Chub'chob was beaten, and the Bloodmaster's Ring had a new champion. Clugfist heard the news at Bolder'ok.",
+    "Victory over Chub'chob earned a new friend among the ogre clan. The champion of the ring could now fight and feast with the ogres.",
+    true, {"LoreForever quest:95063 (wiki: in-game quest text)", "QuestieDB 95063 (Jezap Jinglesprocket to Clugfist)"})
+fallback("Gnoll Infestation", "Riverglades", "neza", "94532, 94678",
+    "Redridge gnolls had spread through the hills of the Riverglades. They made the roads dangerous for travelers.",
+    "Mystics, trappers and brutes of the Redridge gnolls held the hills, and the people nearby wanted them thinned.",
+    "The gnolls in the hills of the Riverglades were fewer for a while, and the roads a little safer.",
+    "A number of Redridge mystics, trappers and brutes in the hills had been cut down.")
+fallback("Bloodmaster's Ring", "Riverglades", "ring", "94668, 94670, 94739, 94962, 94964, 94965, 95063",
+    "At {p:Bolder'ok}, the Bloodmaster's Ring pitted newcomers against one opponent after another while the ogres watched.",
+    "The goblin of the Bloodmaster's Ring had another bout ready. The ogres wanted a fight worth watching.",
+    "Another bout in the Bloodmaster's Ring had been fought and won, and the ogres had their entertainment.",
+    "One more opponent lay beaten in the Bloodmaster's Ring at Bolder'ok. The ring's goblin was already planning the next.")
+fallback("Song of the Strider", "Riverglades", "cornelius", "95984, 96104",
+    "Marks of a large lion, likely a pride leader, had been found on the plains of the Riverglades.",
+    "A lure was planned for the great lion of the plains. It needed a tallstrider beak to mimic a wounded bird.",
+    "A tallstrider beak had been brought for the whistle meant to lure the great lion.",
+    "The makings of a tallstrider call were in hand for the hunt of the great lion.")
+
+-- The storylines (threads), by their people and places.
+P.threads.rg_amberhall = "Ashe Amberhall against the Twilight cult"
+P.threads.rg_argo = "Argo's sea monster"
+P.threads.rg_bolderok = "the ogres of Bolder'ok"
+P.threads.rg_church = "Farholde's church and its keepers"
+P.threads.rg_claire = "Apprentice Claire beneath Sunnyglade"
+P.threads.rg_clubtoe = "Clubtoe and the Twilight"
+P.threads.rg_cornelius = "Watcher Cornelius at Terral's Watch"
+P.threads.rg_dawnbright = "Tessa Dawnbright and baby Emma"
+P.threads.rg_eastsea = "Whizzbuzz and the Eastsea pirates"
+P.threads.rg_elbrim = "Farmer Elbrim's dead"
+P.threads.rg_ember = "Ember Bladewhisper's recruits"
+P.threads.rg_farholde = "Farholde against the Twilight's Hammer"
+P.threads.rg_farholde_war = "Farholde's war on Rog'mar"
+P.threads.rg_fimbo = "Fimbo's cafe on the water"
+P.threads.rg_friz = "Friz Frazzlespark's crates and deals"
+P.threads.rg_fuzzle = "Fuzzle's revenge"
+P.threads.rg_gelinda = "Gelinda Coppergleam's survey"
+P.threads.rg_hamur = "Hamur's tiny weapon"
+P.threads.rg_kroldok = "Krom'rosh and Krol'dok Stronghold"
+P.threads.rg_meadowsbrook = "Krom'rosh against Meadowsbrook"
+P.threads.rg_neza = "Neza Bloodsnout's hunts at Rog'mar"
+P.threads.rg_port = "odd jobs at Powderfuse Port"
+P.threads.rg_ring = "the Bloodmaster's Ring of Bolder'ok"
+P.threads.rg_robbie = "Robbie's lost hat"
+P.threads.rg_rogmar = "the Horde's work at Rog'mar"
+P.threads.rg_shroud = "Da'grosh and the Twilight's Shroud"
+P.threads.rg_sleebo = "Sleebo's gas engine"
+P.threads.rg_southern_watch = "Southern Watch and the Redridge gnolls"
+P.threads.rg_sunnyglade = "the Tremayne tome of Sunnyglade"
+P.threads.rg_tanjani = "Tan'jani of Rog'mar"
+P.threads.rg_trangul = "Tran'gul and the Twilight's Hammer"
+P.threads.rg_turner = "Turner's Logging Camp"
+P.threads.rg_wheeler = "the Wheeler farms and their horses"
+
+-- Alliance-side stages (QuestieDB required races); the rest are Horde or both.
+P.alliance = {93443, 94613, 94614, 94615, 94617, 94618, 94678, 94679, 94829, 94841, 94842, 94843,
+    94857, 94858, 94861, 94877, 94879, 94881, 94884, 94885, 94886, 94887, 94890, 94891,
+    94892, 94893, 94894, 94907, 94923, 94924, 94925, 94928, 94931, 94980, 94981, 94982,
+    94983, 94984, 94992, 94997, 94998, 94999, 95059, 95064, 95156, 95184, 95219, 95329,
+    95330, 95426, 95561, 95562, 95603, 95613, 95615, 95642, 95643, 95912, 95913, 95943,
+    95961, 95983, 95984, 95986, 96009, 96081, 96125}
+
+---------------------------------------------------------------- the character's side (pov)
+-- `act` folds into a grouped line; the two lines tell the moment from the character's side.
+-- No {p:}/{n:} markup and no colons in these lines.
+local POV = {
+    [95144] = {act = "carried Fizzgrimble's sealed crate across the sea to Powderfuse Port", giver = "Innkeeper Fizzgrimble",
+        "Innkeeper Fizzgrimble gave {us} a sealed crate for a goblin across the sea, and warned {us} not to tilt or shake it. {We} took the ship from Steamwheedle Port and landed in the Riverglades, a land new to {us}.",
+        "{We} came ashore at Powderfuse Port with Fizzgrimble's crate still sealed. Friz Frazzlespark made {us} turn around before looking inside, so {we} never learned what {we} had carried across the sea."},
+    [95062] = {act = "carried a crate from Friz Frazzlespark to Old Krom'rosh at Rog'mar", giver = "Friz Frazzlespark",
+        "Friz Frazzlespark wanted a package taken to Old Krom'rosh at Rog'mar, quickly and carefully, and gave no reason. {We} carried it west and handed it over.",
+        "{We} brought the goblin's crate to Old Krom'rosh at Rog'mar. Such dealings, he told {us}, helped his people reach their goals."},
+    [93976] = {act = "carried Kreza Darkthorn's blade to Friz Frazzlespark at the docks", giver = "Kreza Darkthorn",
+        "Kreza Darkthorn had made a blade with Gur'dok for a trader at the docks east of Rog'mar. {We} carried it to Friz Frazzlespark with her word that the two of them were even.",
+        "{We} took Kreza's blade down to the docks and gave it to Friz Frazzlespark. The goblin called it a delivery made on behalf of the Horde."},
+    [95254] = {act = "hunted Trapclaw the crab under the docks for Fimbo", giver = "Fimbo Greasemitz",
+        "A huge crab named Trapclaw lived under the docks of Powderfuse Port, stealing bait and cutting fishing lines. {We} brought its pincer to Fimbo Greasemitz, who wanted it for his kitchen.",
+        "Fimbo Greasemitz put a price on Trapclaw, the crab under his docks. {We} brought him its pincer, and he planned a dish with butter and his secret spice blend."},
+    [95121] = {act = "gathered murloc eyes and crab meat for Fimbo's seafood stew", giver = "Fimbo Greasemitz",
+        "Fimbo Greasemitz was tired of serving boar and fish every day. {We} combed the nearby beaches for murloc eyes and Sand Crawler meat for a new seafood stew.",
+        "{We} brought Fimbo the murloc eyes and Sand Crawler meat he wanted. His cafe on the water would have a seafood stew at last."},
+    [95120] = {act = "killed Old Rot-Chum, the murloc of the southern waters", giver = "Wharfmaster Whizzbuzz",
+        "A poster at Powderfuse Port offered coin for Old Rot-Chum, a murloc that attacked rowboats near the southern islands. {We} found it and brought Wharfmaster Whizzbuzz the proof.",
+        "The fishermen had a name for the murloc that kept attacking their small boats. {We} hunted Old Rot-Chum near the murloc islands and collected the wharfmaster's coin."},
+    [95118] = {act = "thinned the murlocs on Eastwind Shore for Whizzbuzz", giver = "Wharfmaster Whizzbuzz",
+        "Wharfmaster Whizzbuzz had heard enough about murlocs from sailors, fishermen and his own children. {We} went up Eastwind Shore and cut down their warriors and oracles.",
+        "{We} killed murlocs along Eastwind Shore so the wharfmaster could have some peace. He expected more to come back soon."},
+    [95119] = {act = "fought the Eastsea buccaneers on Eastwind Shore", giver = "Wharfmaster Whizzbuzz",
+        "The Eastsea crew sank ships and stole cargo, and Whizzbuzz was losing money. {We} fought their buccaneers and musketeers on Eastwind Shore, the ones nearest his port.",
+        "{We} cut down Eastsea buccaneers and musketeers north of Powderfuse Port. The rest of the crew was still out there, Whizzbuzz warned."},
+    [95122] = {act = "fought the pirates who burned Windstead", giver = "Wharfmaster Whizzbuzz",
+        "The Eastsea pirates had ransacked Windstead and burned it to the ground. {We} went north among the ashes and thinned their raiders and bombardiers.",
+        "Whizzbuzz feared the pirates would push inland from the ruins of Windstead. {We} fought their raiders and bombardiers there to slow them down."},
+    [95123] = {act = "found the pirates' powder kegs near Windstead", giver = "Wharfmaster Whizzbuzz",
+        "Whizzbuzz guessed the pirates kept their gunpowder near the ruins of Windstead. {We} found the kegs and brought them back, though he kept his plan to himself.",
+        "{We} searched near burned Windstead and found the Eastsea powder kegs. Whizzbuzz wanted the pirates' ships gone, so they could not flee for help."},
+    [95124] = {act = "killed Admiral Lamora aboard his boat and took his loot", giver = "Wharfmaster Whizzbuzz",
+        "Admiral Lamora's plundering had cost Whizzbuzz a fortune. {We} boarded the Eastsea boat northeast of the port, killed the admiral and carried his loot back to the wharfmaster.",
+        "{We} found Admiral Lamora on one of the Eastsea boats and killed him. Whizzbuzz admitted he had not been sure {we} would survive, and said he owed {us} a favour."},
+    [95165] = {act = "planted charges in the hulls of the three Eastsea boats", giver = "Wharfmaster Whizzbuzz",
+        "Whizzbuzz made timed charges from the pirates' own gunpowder. {We} slipped aboard all three Eastsea boats, set a charge beside the cannons in each hull and got clear for the wharfmaster.",
+        "The gunpowder {we} had taken from Windstead came back to the pirates as charges in their own hulls. Whizzbuzz said he once made a less honest living, and {we} believed him."},
+    [95260] = {act = "brought a painted hide of a sea monster to Powderfuse Port",
+        "{We} found a hide painted in fish guts and squid ink, showing a long-necked monster rising from the waves. At Powderfuse Port the fisherman Argo Brinewhistle knew the beast.",
+        "Someone had drawn a sea monster on a hide by the murloc islands. {We} carried it to Powderfuse Port, where Argo Brinewhistle said he had seen the thing himself."},
+    [95261] = {act = "gathered entrails and Rotflesh mushrooms for Argo's bait", giver = "Argo Brinewhistle",
+        "Nobody believed Argo Brinewhistle about his long-necked monster. {We} gathered beast entrails and Rotflesh mushrooms from a cave by Windstead, so he could bait it.",
+        "{We} collected entrails from the beasts and mushrooms from the cave by Windstead. Argo meant to catch his monster and prove the doubters wrong."},
+    [95267] = {act = "lured Argo's sea monster from the water and took its head", giver = "Argo Brinewhistle",
+        "{We} threw the Big Ball o' Bait into the fresh wreckage by the murloc islands, and the long-necked monster rose out of the water. {We} killed it and brought its head to Argo Brinewhistle.",
+        "Argo Brinewhistle's monster was real, and {we} saw it rise from the sea by the murloc islands. Its head went back with {us} to decorate Argo's boat."},
+    [96103] = {act = "brought a skull from the plains to Neza Bloodsnout",
+        "On the plains {we} found a battered skeleton marked by teeth and claws. {We} took the skull to Neza Bloodsnout at Rog'mar, a hunter who could read such marks.",
+        "Nothing on the picked carcass said who had died there. {We} carried its skull to Neza Bloodsnout at Rog'mar."},
+    [96104] = {act = "brought Neza a tallstrider beak for a hunting whistle", giver = "Neza Bloodsnout",
+        "Neza Bloodsnout read the marks as a lion's, likely a pride leader, and offered {us} first claim on the hunt. {We} brought her a tallstrider beak for a whistle.",
+        "{We} took a tallstrider beak back to Neza at Rog'mar. She meant to shape it into a whistle that sounded like a wounded tallstrider."},
+    [96105] = {act = "called out the lion pride's leader and took its hide", giver = "Neza Bloodsnout",
+        "{We} climbed the hill south of Rog'mar where the lions lived and blew Neza's Tallstrider Call. The pride's leader came, and {we} brought its hide back to her.",
+        "The hunt that began with a skull on the plains ended on the lions' hill. {We} blew the Tallstrider Call, killed the pride's leader and carried its hide to Neza Bloodsnout."},
+    [96107] = {act = "gathered buzzard feathers for Neza's arrows", giver = "Neza Bloodsnout",
+        "Neza Bloodsnout made her own arrows and trusted her own work. {We} brought her coarse feathers from the plains buzzards for fletching.",
+        "{We} plucked feathers from the buzzards on the plains for Neza's arrows. Coarse feathers helped an arrow fly true, she said."},
+    [96108] = {act = "gathered glade viper venom by the pools for Neza", giver = "Neza Bloodsnout",
+        "Neza Bloodsnout wanted poison for her arrows, though it ruined the meat. {We} gathered Glade Viper venom by the pools south of Rog'mar, careful of its bite.",
+        "{We} took venom from the vipers by the southern pools. Neza had warned it could kill, and {we} brought it back to coat her arrows."},
+    [95882] = {act = "took Scoutmaster Vargas's last eye for Neza Bloodsnout", giver = "Neza Bloodsnout",
+        "Neza Bloodsnout had already taken one of Scoutmaster Vargas's eyes. {We} crossed to his island northeast of Rog'mar, killed the human and brought her the other one.",
+        "Vargas's scouts had been hindering the Horde from a small island. {We} killed the scoutmaster, and Neza said the Riverglades were safer for the Horde, though she wished he had lived on blind."},
+    [93788] = {act = "took the lumberjacks' axes from Turner's Logging Camp", giver = "Kreza Darkthorn",
+        "Kreza Darkthorn kept the forge of Rog'mar going on whatever metal she could find. {We} went down the river to Turner's Logging Camp and took the lumberjacks' axes.",
+        "{We} brought the axes from Turner's Logging Camp back to Rog'mar. Gur'dok would break down the blades, and Kreza would make weapons from them."},
+    [94556] = {act = "escorted Jom-jom home to Clugfist at Bolder'ok", giver = "Jom-jom",
+        "Jom-jom had gone looking for a friend and wanted to get home. {We} walked the ogre back to Clugfist at Bolder'ok.",
+        "{We} brought Jom-jom safely home to Bolder'ok. He had gone out looking for a friend, and he called {us} one."},
+    [95143] = {act = "found Tor'gan's brother Tan'jani at Rog'mar", giver = "Tor'gan",
+        "Tor'gan at Hammerfall had a bloodstained letter that named the Riverglades and Rog'mar. {We} found his brother Tan'jani at Rog'mar.",
+        "Tan'jani was always searching for something, and his brother had lost track of him. {We} followed the bloodstained letter south and found him at Rog'mar."},
+    [95951] = {act = "made spears from the woodpiles of Turner's Logging Camp", giver = "Tan'jani",
+        "Tan'jani the headhunter offered to teach {us} the making of spears. {We} took wood from the peasant woodpiles of Turner's Logging Camp and sharpened it into points.",
+        "{We} brought Tan'jani spears cut from the human camp's own lumber. Headhunters used them, he said, for sticking humans before they saw them coming."},
+    [96063] = {act = "collected marsh gas for Sleebo's engine", giver = "Sleebo Fizzlespout",
+        "Sleebo Fizzlespout was building an engine that ran on marsh gas. {We} filled his vials at the vents of the ponds to the southwest.",
+        "{We} gathered gas from the marshy ponds for Sleebo Fizzlespout, the goblin inventor, so his new engine would have fuel."},
+    [96067] = {act = "test-fought Sleebo's mechanical companion G45-B4G", giver = "Sleebo Fizzlespout",
+        "Sleebo's gas engine sat in the burlap chest of his mechanical companion G45-B4G. {We} fought the thing so he could see how it held up.",
+        "G45-B4G could not feel anything, Sleebo assured {us}, so {we} did not hold back. He was pleased with the spectacle and with his notes."},
+    [97884] = {act = "recovered the Tremayne smithing tome from Sunnyglade", giver = "Mirelle Tremayne",
+        "Mirelle Tremayne of the Undercity wanted a tome of Tremayne family blacksmithing techniques from Sunnyglade. {We} found it in the ruins and carried it to her.",
+        "{We} brought the tome of Tremayne Family Blacksmithing Techniques out of Sunnyglade. Mirelle Tremayne took it in the Undercity."},
+    [93443] = {act = "brought a lost crate home to Friz Frazzlespark",
+        "{We} found a lost crate whose label warned against opening it without supervision. It named Friz Frazzlespark of Powderfuse Port, so {we} carried it back to her.",
+        "A stray crate with a crude map on its label came into {our} hands far from the Riverglades. {We} took it to Powderfuse Port and gave it back to Friz Frazzlespark."},
+    [94841] = {act = "returned a stray crate to Friz Frazzlespark",
+        "{We} came upon a crate marked for Friz Frazzlespark, far from her port. {We} left it shut, as the label asked, and brought it to Powderfuse Port.",
+        "The crate's label named its owner and its home. {We} carried it across to the Riverglades and handed it to Friz Frazzlespark."},
+    [94895] = {act = "carried a lost crate back to Powderfuse Port",
+        "A lost crate with a map and a warning on its label turned up on {our} road. {We} brought it home to Friz Frazzlespark at Powderfuse Port.",
+        "{We} did not tamper with the crate, as its label demanded. {We} carried it all the way to Friz Frazzlespark in the Riverglades."},
+    [95059] = {act = "carried Friz Frazzlespark's crate to Demar Brant", giver = "Friz Frazzlespark",
+        "Friz Frazzlespark gave {us} a special delivery for Knight Commander Demar Brant at Farholde Keep. {We} carried it southwest, and he called the goblin a means to an end.",
+        "{We} brought a goblin's crate to Demar Brant at Farholde Keep. Such dealings kept his people safe, he said, and he had little more to say of Friz."},
+    [95294] = {act = "carried a pirate captain's offer to Friz Frazzlespark", giver = "Captain Haynes",
+        "Captain Haynes of the Eastsea pirates had an offer for Friz Frazzlespark, and {we} carried it to her. A new captain was in charge, he said, and wanted a profitable arrangement.",
+        "{We} brought the pirate's message to Powderfuse Port. Friz Frazzlespark answered it with a warning about the cost of crossing her."},
+    [95296] = {act = "shipped a crate to Steamwheedle Port for Friz Frazzlespark", giver = "Friz Frazzlespark",
+        "Friz Frazzlespark was busy negotiating, so {we} took her crate by ship to Steamwheedle Port. A goblin there owed his dues, and Wharfmaster Steamfizzle took the crate.",
+        "{We} sailed from Powderfuse Port with a crate for Friz's associate in Tanaris. At Steamwheedle Port {we} handed it to Wharfmaster Steamfizzle."},
+    [95156] = {act = "brought hay for the training dummies at Farholde", giver = "Ember Bladewhisper",
+        "The dummies at the Farholde training grounds were worn through. {We} fetched hay from Wheeler's farmstead so Ember Bladewhisper could mend them for her recruits.",
+        "Ember Bladewhisper worried her recruits would go into battle unready. {We} brought her hay from the farmstead outside the keep, and she set about fixing the targets."},
+    [95184] = {act = "brought sharpening stones for Ember's recruits", giver = "Ember Bladewhisper",
+        "Ember Bladewhisper wanted her recruits to learn what a keen edge meant. {We} brought her solid sharpening stones for the training grounds.",
+        "The recruits at Farholde knew little of a veteran's kept blade. {We} found Ember Bladewhisper the sharpening stones she needed to teach them."},
+    [94877] = {act = "fought the Twilight's Hammer in Sunnyglade for Demar Brant", giver = "Demar Brant",
+        "Demar Brant spoke for refugees whom Stormwind had left to fend for themselves. {We} went into Sunnyglade and fought the raiders, shadowmancers and neophytes of the cult.",
+        "The cult had taken Sunnyglade from Farholde. {We} cut down its raiders and shadowmancers among the ruins for Knight Commander Demar Brant."},
+    [95329] = {act = "fetched a report from the lone watcher at Terral's Watch", giver = "Demar Brant",
+        "Demar Brant sent {us} for a report from Terral's Watch. A lone watcher named Cornelius kept the tower there, and he did not say much.",
+        "{We} climbed to the remote tower over the northern plains. Watcher Cornelius was at his post, keeping an eye on the Horde."},
+    [95943] = {act = "found the Foreman's Crate for Bertrand Ironbrow", giver = "Bertrand Ironbrow",
+        "Bertrand Ironbrow had lost the Foreman's Crate. {We} found it and brought it back to him at Farholde Keep.",
+        "{We} tracked down the missing Foreman's Crate and returned it to Bertrand Ironbrow at the keep."},
+    [96009] = {act = "carried lumber from Turner's Logging Camp to Farholde", giver = "Bertrand Ironbrow",
+        "The gate of Farholde Keep was unfinished, and the roads from the mill were thick with crocodiles and murlocs. {We} carried wood bundles from Turner's Logging Camp for Bertrand Ironbrow.",
+        "Bertrand Ironbrow needed lumber faster than the shipments came. {We} hauled bundles from Turner's Logging Camp to the keep."},
+    [94924] = {act = "hunted the Rog'mar Poachers on the plains", giver = "Watcher Cornelius",
+        "Watcher Cornelius said the Rog'mar Poachers killed men, lions and horses alike. {We} went down onto the plains and hunted the orcish packs.",
+        "From his tower Cornelius saw no creature safe from the poachers. {We} thinned their packs on the plains of the Riverglades."},
+    [96125] = {act = "found the missing explorer Dunston Willis at Bolder'ok", giver = "Watcher Cornelius",
+        "Watcher Cornelius was still waiting for his relief. {We} went north to the ogres of Bolder'ok and found the explorer Dunston Willis there.",
+        "Dunston Willis had gone to look at Bolder'ok and never came back to take over the watch. {We} went among the ogres and found him."},
+    [95986] = {act = "called out and killed the lion king of the plains for Cornelius", giver = "Watcher Cornelius",
+        "Watcher Cornelius gave {us} a tallstrider call he had made. {We} blew it on the hill north of his tower, killed the lion that led the pride and brought him its hide.",
+        "On the hill of the lions {we} blew the whistle, and the pride's leader came. {We} killed it, and Cornelius asked {us} to keep the matter from Demar."},
+    [94881] = {act = "took Twilight charms from the cultists of Sunnyglade", giver = "Ashe Amberhall",
+        "Ashe Amberhall wanted to study the cult's magic. {We} took Twilight charms from the shadowmancers and neophytes in Sunnyglade and brought them to her.",
+        "The cult gave its gifted members charms that held its magic. {We} gathered them in Sunnyglade for Ashe Amberhall at Farholde Keep."},
+    [94907] = {act = "summoned and caught a Twilight thrall for Ashe Amberhall", giver = "Ashe Amberhall",
+        "Ashe Amberhall wanted a cult thrall to question. {We} used a conduit in the Twilight's Shroud to call one and caught it in her soulstone.",
+        "The reagents {we} had gathered were attuned to the cult's magic. With them {we} summoned a thrall at the conduit and trapped it for Ashe Amberhall."},
+    [94984] = {act = "brought the Tome of Twilight out of Krol'dok for Ashe Amberhall", giver = "Ashe Amberhall",
+        "A thrall of the cult had spoken of an ogre named Nar'gurk in Krol'dok Stronghold. {We} went in and brought the Tome of Twilight back to Ashe Amberhall.",
+        "The Twilight forces kept coming from somewhere unknown. {We} searched Krol'dok Stronghold, north of Sunnyglade, and carried the cult's tome to Ashe Amberhall."},
+    [94980] = {act = "brought a key moulding from Krol'dok to Alphonse Dumas",
+        "{We} had a crude moulding that looked made for a key. At Farholde Keep, Alphonse Dumas said he would see what could be done with it.",
+        "The moulding from Krol'dok was shaped for a key. {We} took it to Alphonse Dumas at Farholde Keep."},
+    [94981] = {act = "gathered leather and iron for Alphonse Dumas's key", giver = "Alphonse Dumas",
+        "Alphonse Dumas kept the embers hot while {we} gathered thick leather and iron bars. With them he meant to make a key from the moulding.",
+        "The moulding was crude, but Alphonse Dumas thought the right materials might do. {We} brought him leather and iron for the work."},
+    [94891] = {act = "carried Kilgar's head and the news to Ashe Amberhall", giver = "Sergeant Riftan",
+        "Sergeant Riftan sent {us} back to Farholde Keep with his report and Overlord Kilgar's head. Ashe Amberhall admitted she had begun to doubt her judgement.",
+        "{We} brought Kilgar's head to Ashe Amberhall at Farholde Keep. She praised {our} work and said she had expected {us} to get along with Riftan."},
+    [95642] = {act = "filled a crystal with the cult's magic for Apprentice Claire", giver = "Apprentice Claire",
+        "Apprentice Claire needed a sample of the cult's witchcraft. {We} drew its power from runes and cultists into her crystal catalyst in the cave beneath Sunnyglade.",
+        "{We} carried an enchanted crystal into the caves and filled it with Twilight magic. Claire flinched when she touched it, for it was stronger than she had feared."},
+    [95643] = {act = "put down ritualists and brutes in the caves beneath Sunnyglade", giver = "Apprentice Claire",
+        "The ogres and their masters had taken Apprentice Claire in the caves beneath Sunnyglade. {We} put down the Twilight Ritualists and their Empowered Brutes.",
+        "Void-touched ogres filled the caves under Sunnyglade. {We} cut down ritualists and brutes for Claire, and the cult felt the losses."},
+    [95562] = {act = "killed Chogg'Zac beneath Claire's old home", giver = "Apprentice Claire",
+        "Sunnyglade had been Apprentice Claire's home before the war. {We} went down to Chogg'Zac, master of the caves, killed it and brought back the heads.",
+        "Claire could not rest while monsters tainted the place she grew up. {We} killed Chogg'Zac below Sunnyglade, and she urged {us} to leave with her."},
+    [94884] = {act = "carried Claire's filled catalyst to Ashe Amberhall", giver = "Apprentice Claire",
+        "The samples overwhelmed Apprentice Claire, and she was too weak to carry them. {We} took the filled catalyst to Ashe Amberhall at Farholde Keep.",
+        "Ashe Amberhall said Claire's instincts had been right when {we} handed over the catalyst. The cult had not expected so direct a response, she said."},
+    [94829] = {act = "laid the mementos of the dead on the graves by Elbrim's Farm", giver = "Farmer Elbrim",
+        "Twilight raiders had killed the workers of Elbrim's Farm. {We} gathered their mementos from the ruins and laid them on the graves to the west.",
+        "The protection Farmer Elbrim had been promised never came. {We} placed the belongings of his dead on their kin's graves, so their souls might rest."},
+    [94858] = {act = "searched Elbrim's barn for what was left of his family", giver = "Farmer Elbrim",
+        "Farmer Elbrim had hidden those who could not fight in the barn. He could not bear to look, so {we} went in and brought out his family's belongings.",
+        "{We} searched the barn where Elbrim's family had sheltered. He wanted them buried at home, beside where he would one day rest."},
+    [94680] = {act = "took the shadowmancers' missives in Sunnyglade for Tran'gul", giver = "Tran'gul",
+        "Tran'gul had seen more cultists around Sunnyglade than ever. {We} took missives from their shadowmancers so he could learn what they sought.",
+        "{We} went into Sunnyglade after the cult's trusted shadowmancers. Their missives went back to Tran'gul at Rog'mar."},
+    [94727] = {act = "went to question the cult's miners in Sunnyglade", giver = "Tran'gul",
+        "The Twilight's Hammer was digging for some source of power. Tran'gul sent {us} to question one of their miners, and in Sunnyglade {we} met an ogre named Clubtoe.",
+        "The zealots kept their secrets, so {we} went looking for a miner who might talk. In Sunnyglade the trail led {us} to Clubtoe."},
+    [94972] = {act = "brought the Tome of Twilight out of Krol'dok for Tran'gul", giver = "Tran'gul",
+        "Tran'gul believed the Tome of Twilight could help against the cult. {We} searched Krol'dok Stronghold and brought it back to him.",
+        "{We} went into Krol'dok Stronghold after the cult's secrets. The Tome of Twilight went to Tran'gul."},
+    [95417] = {act = "searched the caves beneath Sunnyglade for Clubtoe's friends", giver = "Clubtoe",
+        "Clubtoe's friends went into the caves beneath Sunnyglade and came back purple, or not at all. {We} went in after them and found an ogre dead among dark runes.",
+        "Clubtoe feared {we} might come back changed too. Below Sunnyglade {we} found one of the missing, killed by the power of the cult's ritual."},
+    [95601] = {act = "stopped the Twilight rituals that took Clubtoe's friends", giver = "Clubtoe",
+        "The cult's rites made some ogres strong and killed more. {We} fought the Twilight Ritualists and their Empowered Brutes in Sunnyglade for Clubtoe.",
+        "The dead ogre in the caves seemed to be one of Clubtoe's friends. {We} cut down the ritualists and brutes before their work could spread."},
+    [94748] = {act = "freed Da'grosh's scouts in the Twilight's Shroud", giver = "Da'grosh",
+        "The cult had taken Da'grosh's warriors before their attack began. {We} broke their chains in the fortress of the Twilight's Shroud, and they limped home to Rog'mar.",
+        "{We} went into the Twilight's Shroud and set the captured Rog'mar Scouts free. They were too hurt to fight, and Da'grosh said {our} work together went on."},
+    [94768] = {act = "took the head of Overlord Kilgar in the Twilight's Shroud", giver = "Da'grosh",
+        "Tran'gul's notes named Overlord Kilgar as master of the Twilight's Shroud. With the prisoners free and the cult in disarray, {we} stormed the fortress and took his head.",
+        "Da'grosh wanted the warlord who had caged his warriors. {We} fought deep into the Twilight's Shroud and killed Kilgar, and Da'grosh threw the head into the dirt."},
+    [95278] = {act = "rushed Da'grosh's warning to Krom'rosh at Rog'mar", giver = "Da'grosh",
+        "The threat was greater than anyone had thought. {We} carried Da'grosh's missive to Krom'rosh at Rog'mar and stopped for no one on the way.",
+        "{We} brought the warning to Krom'rosh. He remembered how Da'grosh had once urged their young to become warriors of the Horde."},
+    [94968] = {act = "brought the Eye of Mugg out of Krol'dok Stronghold for Krom'rosh", giver = "Krom'rosh",
+        "Few who entered Krol'dok had come out alive, and the cult's hold there was larger than Krom'rosh believed. {We} went in and came back with proof its leader was dead.",
+        "Krom'rosh feared more allies would be sacrificed to the cult. {We} fought through Krol'dok Stronghold and brought him the Eye of Mugg."},
+    [94973] = {act = "brought a key moulding from Krol'dok to Kreza Darkthorn",
+        "{We} had a moulding that looked made for a key, perhaps from the stronghold. {We} took it to Kreza Darkthorn at the forge of Rog'mar.",
+        "The moulding might matter if it came from Krol'dok. {We} brought it to Kreza Darkthorn in Rog'mar."},
+    [94974] = {act = "gathered leather and iron for Kreza's key", giver = "Kreza Darkthorn",
+        "Kreza Darkthorn kept the embers hot while {we} gathered thick leather and iron bars. The worn moulding should hold, she said.",
+        "{We} brought Kreza Darkthorn the leather and iron she needed to make a key from the crude moulding."},
+    [95424] = {act = "proved strength to Clugfist against the Twilight ogres", giver = "Clugfist",
+        "Clugfist called {us} tiny and doubted {our} strength. {We} answered by killing Twilight Maulers and Firecallers in Bolder'ok.",
+        "In Bolder'ok strength was judged by blood. {We} spilled the blood of the Twilight ogres to pass Clugfist's test."},
+    [95163] = {act = "drove Na'zok's escaped piglets back to their pens", giver = "Na'zok",
+        "More of Na'zok's pigs were loose than penned. {We} took his stick across the river and drove the young paletusks home.",
+        "The piglets were too small to be taken in the field. {We} herded them back to Na'zok's farm near Bolder'ok."},
+    [94533] = {act = "took Snargl's snout in the Bristle Hills for Neza Bloodsnout", giver = "Neza Bloodsnout",
+        "Neza Bloodsnout wanted the snout of Snargl, an elder gnoll whose noises troubled her scouts. {We} found him in the Bristle Hills and brought her the trophy.",
+        "{We} hunted the gnoll Snargl in the Bristle Hills. Neza found the snout heavier than expected and added it to her collection."},
+    [94617] = {act = "killed the coyote Sootfur for Benjy Wheeler", giver = "Benjy Wheeler",
+        "Murlocs had driven the coyotes from the shore, and now they ate horses. {We} crossed the river, killed their dark-furred leader Sootfur and brought Benjy Wheeler the pelt.",
+        "Benjy Wheeler said Sootfur had been rooting in his stables. {We} brought him the coyote's pelt, and he thought his horses would be safe."},
+    [95033] = {act = "went to Camp Mojache to find Tan'jani's friend Uzer'i", giver = "Tan'jani",
+        "Tan'jani had an old friend in Feralas who needed help. {We} left the plains behind and found Witch Doctor Uzer'i at Camp Mojache.",
+        "Uzer'i worked with magic, Tan'jani said, but he was also a hunter. {We} made the long trip to Camp Mojache to speak with him."},
+    [95934] = {act = "dug a crystal of cubic draconia for Gelinda Coppergleam", giver = "Gelinda Coppergleam",
+        "Gelinda Coppergleam's readings showed a new mineral, but nobody trusted readings. {We} went into the dragon caves and brought her a crystal of cubic draconia.",
+        "There were dragons in the caves, Gelinda warned, and she offered dynamite if the crystal stuck. {We} came back with proof of her find."},
+    [93786] = {act = "slew the farmhands of Meadowsbrook for Krom'rosh", giver = "Krom'rosh",
+        "Human defectors had claimed the farm across the river, and Krom'rosh wanted them reminded the Horde was near. {We} cut down the farmhands of Meadowsbrook and took no prisoners.",
+        "Krom'rosh said earlier skirmishes had failed for want of fighters. {We} were the numbers he had lacked, and the Meadowsbrook farmhands fell in their own fields."},
+    [93787] = {act = "stole feed satchels from the Meadowsbrook farm", giver = "Krom'rosh",
+        "Krom'rosh wanted the humans of Meadowsbrook short of food. {We} slipped onto their farm and carried off the feed from its stores.",
+        "Robbing the Meadowsbrook farm would buy Krom'rosh time to plan. {We} came back to Rog'mar with satchels of human feed."},
+    [94480] = {act = "brought the stolen feed to Gorg's pot in Rog'mar", giver = "Gorg",
+        "Gorg was waiting in Rog'mar for the feed {we} had taken. He sniffed it, earthy and foul underneath, and promised a hearty stew.",
+        "Gnolls in the hills and the Twilight creeping closer made every meal count at Rog'mar. {We} handed the stolen feed to Gorg for the allies' stew."},
+    [94481] = {act = "carried stew to the hungry trainees of Rog'mar", giver = "Gorg",
+        "The trainees at the Rog'mar training grounds were hungry and full of complaints. {We} brought each of them a share of the hearty stew.",
+        "Holding the supply lines had grown hard, and the warriors needed feeding. {We} served stew to the trainees, who grumbled and ate it all."},
+    [94483] = {act = "struck the Farholde training camps south of the river", giver = "Krom'rosh",
+        "Scouts had spotted Farholde camps south of the river. {We} cut down their priests and scouts so the humans would keep close to their keep.",
+        "Krom'rosh needed time for other matters. {We} hit the Farholde training camps hard, and he called the work swift."},
+    [94857] = {act = "ran for help for a trapped lumberjack",
+        "A lumberjack lay pinned after an accident, afraid of bleeding out. {We} hurried to Turner's Logging Camp to bring help.",
+        "Curly was trapped and the wild animals were near. {We} carried his call for help to Hurley at the logging camp."},
+    [94861] = {act = "helped Hurley free Curly from the accident", giver = "Hurley",
+        "Curly had missed his lunch break, and Hurley feared the worst. {We} went with him and got the foolish but good worker free.",
+        "Hurley hoped Curly would heal and learn some sense. {We} helped save the trapped lumberjack and brought word to Halligan Turner."},
+    [94842] = {act = "gathered shells, manure and murloc heads for Halligan Turner's fertilizer", giver = "Halligan Turner",
+        "Halligan Turner's crew made its own fertilizer, and it was not pleasant. {We} waded the river for shells and murloc heads and fetched manure from the ranch.",
+        "Crawfish shells, manure and Mudfin heads were the recipe. {We} brought them all to Halligan Turner so the planting could begin."},
+    [94843] = {act = "planted saplings around the lumber camp's work sites", giver = "Halligan Turner",
+        "Halligan Turner had made a planting kit from seeds and the new fertilizer. {We} set saplings into the ground around the work sites.",
+        "The lumber camp grew new trees where it cut the old. {We} planted the saplings to start the next stand."},
+    [94931] = {act = "took back the mill's stolen saw blades from the gnolls", giver = "Halligan Turner",
+        "Gnolls had slipped past Southern Watch at night and stolen the mill's saw blades. {We} searched their camps in the Bristle Hills and brought the blades home.",
+        "Halligan Turner wanted his blades back before the gnolls made weapons of them. {We} raided the Bristle Hills camps and returned the sharp metal to the mill."},
+    [95561] = {act = "found fresh apples for baby Emma's mash", giver = "Tessa Dawnbright",
+        "Baby Emma's cries filled Farholde Keep, and Tessa Dawnbright had her hands full. {We} found fresh apples so she could make a mash.",
+        "With her husband away for supplies, Tessa could not leave her fussy child. {We} brought the apples for Emma's mash."},
+    [95913] = {act = "brought coyote pelts for Emma's bassinet", giver = "Tessa Dawnbright",
+        "Tessa feared the old blankets in Emma's bassinet were too thin. {We} hunted coyotes and brought back warm, soft pelts.",
+        "A tired mother hoped softer bedding would help her baby sleep. {We} gave Tessa the coyote pelts, and she said they were for Emma."},
+    [95961] = {act = "found Gray Dawnbright at Powderfuse Port", giver = "Tessa Dawnbright",
+        "Tessa's husband had stepped out and not come back. {We} went to Powderfuse Port to look for a man who shone like the sun.",
+        "Emma lit up at the sight of her father, and Tessa wanted him home. {We} found Gray at the port and told him his family was waiting."},
+    [95983] = {act = "brought a gnawed skull from the plains to Watcher Cornelius",
+        "A traveller's bones lay bleaching on the plains, gouged by teeth and claws. {We} took the skull to Watcher Cornelius at Terral's Watch.",
+        "Nothing on the picked carcass told who had died there. {We} carried the gnawed skull to Cornelius, who read the marks with growing dread."},
+    [95064] = {act = "thinned the Rog'mar trainees for Watcher Cornelius", giver = "Watcher Cornelius",
+        "Watcher Cornelius saw the orcs spreading over the plains from the river. {We} cut down Rog'mar trainees to slow their advance.",
+        "From Terral's Watch the orcs' push was plain to see. {We} struck at their trainees on the plains as Cornelius asked."},
+    [94886] = {act = "found Sergeant Riftan near the Twilight's Shroud", giver = "Demar Brant",
+        "A Farholde patrol had vanished on the western borders. {We} went looking for Sergeant Riftan near the Twilight's Shroud and found him.",
+        "Ashe Amberhall's findings pointed to the Twilight's Hammer camp. {We} followed the lost patrol west and reached Sergeant Riftan."},
+    [94890] = {act = "brought back the head of Overlord Kilgar", giver = "Sergeant Riftan",
+        "Overlord Kilgar hid deep in his keep in the Twilight's Shroud. {We} went in with the rescued soldiers eager behind {us}, killed him and took his head.",
+        "Sergeant Riftan wanted the assault pressed while the soldiers were willing. {We} found Kilgar in his keep and brought his head back to Riftan."},
+    [94983] = {act = "took cultist bangles at Krol'dok Stronghold", giver = "Sergeant Riftan",
+        "Scouts had found a Twilight's Hammer hideout in a hidden cave to the north. {We} went to Krol'dok Stronghold and came back with the cultists' bangles.",
+        "Riftan wanted proof the cult could be beaten in its mountain foothold. {We} fought the cultists at Krol'dok and carried off their mementos."},
+    [94997] = {act = "carried the cursed mementos to Ashe Amberhall", giver = "Sergeant Riftan",
+        "Riftan feared the cultists' mementos held some strange energy. {We} took the satchel to Ashe Amberhall at Farholde Keep.",
+        "Ashe worried that Riftan's long fight had clouded his judgment. Still, she took the satchel {we} brought and began to study it."},
+    [94998] = {act = "took a satchel of curios to Melanie Sable", giver = "Ashe Amberhall",
+        "Ashe Amberhall judged the mementos safe, though no one knew where they came from. {We} carried them on to Melanie Sable.",
+        "The curios were made with rare and intricate skill. {We} brought the satchel to Melanie Sable, who might find a use for them."},
+    [94893] = {act = "carried Marshal Ryan's crest to Abigail Lawson in Stormwind", giver = "Demar Brant",
+        "Marshal Ryan was dead, and Demar thought his own face would not be welcome. {We} carried Ryan's crest to Abigail Lawson in Cathedral Square.",
+        "Abigail had once wanted to marry Ryan, but he would not leave his home. {We} gave her the crest, and she held it close and called him an idiot."},
+    [94961] = {act = "gathered Twilight finger bones for Fuzzle the gnoll", giver = "Fuzzle",
+        "Fuzzle the gnoll waved a bit of gold and wanted revenge. {We} collected the twenty Twilight finger bones he asked for.",
+        "A gnoll with a grudge promised treasure for the right price. {We} brought Fuzzle his finger bones, and he got ready to leave."},
+    [94963] = {act = "saw Fuzzle safely out to his hidden treasure", giver = "Fuzzle",
+        "Fuzzle snarled that anyone who tried to stop {us} would be torn to shreds. {We} went with him until he was clear, and his treasure was a hefty pile of gold.",
+        "Fuzzle wanted safety first and payment after. {We} got him away clean, and the gnoll shared the gold he had hoarded."},
+    [95602] = {act = "smashed the shining ritual circles beneath Sunnyglade", giver = "Clubtoe",
+        "The ogre Clubtoe hated the shining pictures in the caves under Sunnyglade. {We} smashed the Twilight ritual circles so the light would stop making him sick.",
+        "Clubtoe feared Chogg'Zac too much to break the circles himself. {We} did it for him, and he said he felt better at once."},
+    [95427] = {act = "killed Chogg'Zac in the cave beneath Sunnyglade", giver = "Clubtoe",
+        "Chogg'Zac had promised to make the ogres strong and got Clubtoe's friends killed. {We} turned on Chogg'Zac in the Sunnyglade cave and brought down the cult's ogre boss.",
+        "Clubtoe would smash no more rocks for the Twilight. {We} killed Chogg'Zac with him, and he named himself Twilight no more."},
+    [95418] = {act = "carried Chogg'Zac's head to Tran'gul in Rog'mar", giver = "Clubtoe",
+        "Clubtoe had left the Twilight's Hammer and meant to join Clugfist. {We} took Chogg'Zac's head to Tran'gul in Rog'mar with the news.",
+        "One cult ogre had defected and spoke of others. {We} told Tran'gul, who said the Horde had to act at once."},
+    [95420] = {act = "brought Chogg's head to Clugfist at Bolder'ok", giver = "Tran'gul",
+        "The orcs hoped to renew their old bond with the ogres. {We} carried Chogg's head into the northern hills as a token of friendship.",
+        "At Bolder'ok {we} laid Chogg's head before Clugfist. The great ogre knew Chogg'Zac was beaten and asked what {we} wanted of him."},
+    [95183] = {act = "fetched good river rocks for Hamur's tiny weapon", giver = "Hamur",
+        "Hamur said {we} were too small for a proper ogre weapon. {We} brought him the best rocks from the river outside Bolder'ok so he could make a tiny one.",
+        "Not every rock was good enough for Hamur. {We} searched the river by Bolder'ok for the stones he wanted."},
+    [96026] = {act = "brought Heavy Weightstones to finish Hamur's weapon", giver = "Hamur",
+        "Only rock made rock stronger, Hamur said. {We} brought him Heavy Weightstones made by small folk to finish the weapon.",
+        "Hamur's tiny weapon needed one last touch of rock. {We} handed over the weightstones, and he worked them in."},
+    [95425] = {act = "took Skullbasher back from Klunk for Clugfist", giver = "Clugfist",
+        "Klunk had left Bolder'ok with ogres of his own and hidden in a cave across the water. {We} took Skullbasher from him and returned it to Clugfist.",
+        "Clugfist called Klunk weak and unworthy of the champion's weapon. {We} brought Skullbasher home, and Clugfist spoke of choosing a new champion."},
+    [95428] = {act = "carried Clugfist's decree to Krom'rosh", giver = "Clugfist",
+        "Clugfist let {us} stay in Bolder'ok for now and said his clan would fight again soon. {We} carried his word to Krom'rosh in Rog'mar.",
+        "Krom'rosh heard Clugfist's decree from {us} and saw the ogres as allies to be won. Their fight for freedom reminded him of the Horde's own past."},
+    [94744] = {act = "joined Da'grosh in the hills west of Rog'mar", giver = "Krom'rosh",
+        "Krom'rosh's brother had gone ahead to scout the Twilight's Hammer stronghold. {We} went into the western hills to stand beside Da'grosh.",
+        "The cult had lost ground in Sunnyglade, and the fight was moving to its stronghold. {We} found Da'grosh in the hills, ready to press on."},
+    [95431] = {act = "found the Bolder'ok warrior Crag'rog in a western cave", giver = "Da'grosh",
+        "Some of the cult's ogres wanted the freedom their Bolder'ok kin had won. {We} found Crag'rog in a cave to the west, rallying his people.",
+        "Crag'rog knew {us} as fighters for Clugfist. {We} joined his effort to free the dissident ogres."},
+    [95432] = {act = "freed ogre miners from the Twilight with Crag'rog", giver = "Crag'rog",
+        "Crag'rog wanted ogres free of the Twilight and home for stew. {We} fought beside him and recruited the ogre miners to his side.",
+        "Many ogres were free by the end, Crag'rog said, and the cowards were dead. {We} had left him only one coward to count."},
+    [95433] = {act = "killed Morg the executioner and took his mace to Clugfist", giver = "Crag'rog",
+        "Morg was nearly as large as Clugfist and guarded the way out of the Twilight. {We} fought through his smaller allies, killed him and carried his mace to Bolder'ok.",
+        "Clugfist praised {our} tricks when {we} laid Morg's mace before him. The Twilight's Hammer had crumpled beneath Bolder'ok, he said, and the ogres were free."},
+    [94975] = {act = "took cultist ears near Krol'dok Stronghold for Da'grosh", giver = "Da'grosh",
+        "Cultists of the Twilight's Hammer were hiding in caves near Krol'dok Stronghold. {We} found them and cut fifteen ears as Da'grosh's message of vengeance.",
+        "The cult had hurt the Horde's allies and was claiming the land. {We} brought Da'grosh fifteen cultist ears as a token of vengeance."},
+    [95295] = {act = "went to Booty Bay to meet Friz's contact Ruzzgot", giver = "Friz Frazzlespark",
+        "Friz Frazzlespark had a contact in Booty Bay who bought from the freebooters. {We} went south to find Caravaneer Ruzzgot.",
+        "Friz would say no more and left the rest to Ruzzgot. {We} found him in Booty Bay, ready to explain what came next."},
+    [95219] = {act = "carried a cask of Powderfuse Port to Feathermoon Stronghold", giver = "Friz Frazzlespark",
+        "A cask of Powderfuse Port was packed airtight, but something could still set it off. {We} carried it carefully all the way to Feathermoon Stronghold.",
+        "Mardrack Greenwell in Feralas was waiting on his cask. {We} brought it to him in one piece."},
+    [95982] = {act = "fed Jasper Geartoggle's abandoned animals", giver = "Jasper Geartoggle",
+        "People kept leaving their horses and wolves with Jasper Geartoggle and blaming him for what happened next. {We} brought Briny Seafood Stew to keep the hungry beasts calm.",
+        "Hunger would soon send Jasper's animals into a stampede. {We} fed them stew at Powderfuse Port before that could happen."},
+    [95792] = {act = "cleared Cinderscale dragons from Gelinda Coppergleam's cave", giver = "Gelinda Coppergleam",
+        "Gelinda Coppergleam had found mineral deposits in a cave full of Cinderscale dragons. {We} cleared out the whelps and warriors so her miners could get in.",
+        "Gelinda promised {us} a cut if her mining venture paid. {We} drove the Cinderscale dragons from the cave."},
+    [94535] = {act = "took back stolen ore from the Bristle Hills gnolls", giver = "Kreza Darkthorn",
+        "Gnolls had attacked allied miners in the Bristle Hills. {We} raided their camps and brought the stolen ore to Kreza Darkthorn.",
+        "Kreza kept Rog'mar's forge going on very little. {We} recovered the miners' ore, and she said fire would erase any trace."},
+    [94672] = {act = "thinned the Twilight's Hammer in Sunnyglade for Tran'gul", giver = "Tran'gul",
+        "The Twilight's Hammer had ravaged a human settlement west of Rog'mar. {We} went to Sunnyglade and cut down its raiders, shadowmancers and neophytes.",
+        "Tran'gul feared Rog'mar would be the cult's next target. {We} broke the cult's numbers in Sunnyglade before it could gain a foothold."},
+    [95992] = {act = "hunted the white crocolisk Ghostmaw for Tan'jani's contest", giver = "Tan'jani",
+        "Ghostmaw stalked the rivers, and not even the headhunters had caught it. {We} tracked the white crocolisk and brought its fang to Tan'jani.",
+        "Tan'jani had a pot for whoever caught Ghostmaw. {We} won the contest with the white crocolisk's fang."},
+    [94923] = {act = "found Robbie's lost birthday hat by the river", giver = "Robbie Holmsby",
+        "Robbie had lost his birthday hat near the murlocs, where he was not allowed to go. {We} searched the river and found it for him.",
+        "Robbie could not ask his father or Ellie without giving himself away. {We} got the hat back from the murlocs and kept his secret."},
+[94678] = {act = "thinned the Redridge gnolls beyond Southern Watch", giver = "Cedric Dalton",
+    "Cedric Dalton at Southern Watch said the gnolls made the way north dangerous. {We} went into the hills past his post and cut down their mystics, trappers and brutes.",
+    "The hills beyond Southern Watch were thick with Redridge gnolls, and the folk outside Farholde Keep were at risk. {We} thinned them out for Cedric Dalton."},
+[94679] = {act = "took Snargl's snout from his den in the Bristle Hills", giver = "Cedric Dalton",
+    "Cedric Dalton believed gnolls prized strength above all. {We} found Snargl in his den among the Bristle Hills, killed him and brought the snout back as a trophy.",
+    "Snargl was the most notorious gnoll in the Bristle Hills. {We} killed him in his den, and Cedric Dalton hoped the news would frighten the rest."},
+[94999] = {act = "carried Eleanor's care package to Watcher Fredericks", giver = "Eleanor",
+    "Eleanor had a brother to watch and a ranch to tend, so {we} took her small gift west to Southern Watch. Watcher Fredericks promised to return the favor.",
+    "Watcher Fredericks sometimes patrolled past Eleanor's ranch. {We} brought him her care package at Southern Watch, and he was glad of it."},
+[94613] = {act = "went to Wheeler's Grange about Farholde's missing horses", giver = "Demar Brant",
+    "Farholde had no cavalry without its warhorses, and one of its two farms had lost every horse. Demar Brant sent {us} to Wheeler's Grange to hear what Benjy knew.",
+    "All the horses at Wheeler's Grange were gone, and nobody knew why. {We} rode out to speak with Benjy for Demar Brant."},
+[94615] = {act = "searched the stables of Wheeler's Grange for clues", giver = "Benjy Wheeler",
+    "The horses had been gone when Benjy rose to feed them. {We} searched around his stables, and the signs pointed to coyotes.",
+    "Animals, murlocs or orcs could all have taken Benjy Wheeler's horses. {We} looked over the ground by the stables and narrowed it down to coyotes."},
+[94618] = {act = "won a runaway horse's trust with a sack of feed", giver = "Benjy Wheeler",
+    "Coyotes had taken most of the herd, and the rest had bolted. {We} went out with Benjy's sack of feed and found one of the runaways.",
+    "A frightened horse would not follow strangers. {We} offered it feed until it calmed, before the coyotes could come back for it."},
+[94992] = {act = "led the lost horse Biscuit home to Wheeler's Grange", giver = "Benjy Wheeler",
+    "The lost horse was called Biscuit, and she nudged {our} arm when {we} found her. {We} led her home, and Wheeler's Grange was open for business again.",
+    "{We} walked Biscuit back to Wheeler's Grange. The Wheelers were grateful, though she would be alone in the stables until her stable-mates were found."},
+[94614] = {act = "drove the Mudfin murlocs from the river by Wheeler's Grange", giver = "Benjy Wheeler",
+    "Mudfin murlocs had taken over a farmer's favorite fishing spot by Wheeler's Grange. {We} cut down their oracles and warriors along the river.",
+    "The Mudfins were bad for the farm's animals and the wildlife. {We} cleared a stretch of the river near Wheeler's Grange of them."},
+[95330] = {act = "took Cassandra Wheeler's spare produce to Turner's Logging Camp", giver = "Cassandra Wheeler",
+    "Cassandra Wheeler set aside what she did not sell for people who could use a lift. {We} carried her fruit and vegetables to Halligan Turner at the logging camp.",
+    "The loggers at Turner's camp ate little but meat and bread. {We} brought them Cassandra Wheeler's surplus, and Halligan Turner meant to share it out."},
+[95955] = {act = "practiced throwing spears at the river's crocolisks for Tan'jani", giver = "Tan'jani",
+    "Tan'jani handed {us} spears at Rog'mar and pointed at the Freshwater Crocolisks. {We} threw until he said {we} had the makings of a real headhunter.",
+    "The crocolisks of the river were quick and could snap up the slow. {We} practiced on them with Tan'jani's spears, and he asked {us} to remember him if {we} became well known."},
+[94532] = {act = "drove back the gnolls southwest of Rog'mar", giver = "Neza Bloodsnout",
+    "Neza Bloodsnout said the gnolls in the hills southwest of Rog'mar disrupted trade. {We} went out and cut down their mystics, trappers and brutes.",
+    "The Twilight had already thinned the Redridge gnolls, but the rest still troubled travelers. {We} cleared the hills southwest of Rog'mar for Neza Bloodsnout."},
+[96109] = {act = "gathered lion hides for Neza Bloodsnout's quiver", giver = "Neza Bloodsnout",
+    "Neza Bloodsnout wanted prized lion hides for a hunter's quiver. {We} went up the hill south of Rog'mar, where the lions hunted in packs.",
+    "Lion pelts suited life on the plains, Neza said. {We} brought back the hides from the southern hill and kept clear of being surrounded."},
+[95162] = {act = "gathered paletusk meat for Na'zok's ranch", giver = "Na'zok",
+    "The ogres let Na'zok stay at the ranch near Bolder'ok while the meat kept coming. {We} hunted paletusk boars so it would keep coming a while longer.",
+    "As the war went on, the ogres had started eyeing Na'zok as a meal. {We} brought enough boar meat for them, with some left over for Rog'mar."},
+[94745] = {act = "fought the Twilight's Hammer at the Twilight's Shroud", giver = "Da'grosh",
+    "Da'grosh called the Twilight's Hammer cowards who leaned on devilry. {We} went west to their fortress and cut down fanatics, corrupters and champions.",
+    "True strength rested in one's own hands, Da'grosh insisted. {We} took that to the Twilight's Shroud and showed its defenders how vulnerable they were."},
+[95603] = {act = "cleared the bats from Farholde Cathedral", giver = "Sister Rowland",
+    "Sister Rowland wanted the church kept in working order, though no service was held there. {We} drove the dusk bats out of its upper floors.",
+    "The cathedral at Farholde had fallen into disuse, and bats roosted high inside it. {We} cleared them for Sister Rowland, who hoped the Light would return one day."},
+[95613] = {act = "brought Holy Candles to Sister Rowland", giver = "Sister Rowland",
+    "Sister Rowland kept candles burning on the graves in the church crypt. {We} found Holy Candles to spare, by way of her friend Marla near the church.",
+    "To Sister Rowland, each flame in the crypt meant the fallen were remembered. {We} brought her fresh Holy Candles to keep them burning."},
+[95615] = {act = "lit memorial candles on three graves at Farholde", giver = "Sister Rowland",
+    "On three graves in the chapel graveyard the flames had gone out. {We} set fresh candles there and lit them for Sister Rowland.",
+    "Sister Rowland believed small acts kept the church alive. {We} placed memorial candles on three graves and gave the fallen a quiet remembrance."},
+[96081] = {act = "gathered mageweave for Brother Lowley's bandages", giver = "Brother Lowley",
+    "Farholde could not make its own cloth, and Brother Lowley was running low. {We} brought him mageweave so he would not have to cut up old shirts.",
+    "Bandages saved lives among Farholde's fighters, and cloth was scarce. {We} gathered mageweave for Brother Lowley at the keep."},
+[94925] = {act = "gathered lion hides for Farholde's trade", giver = "Watcher Cornelius",
+    "A dealer at Powderfuse Port sent Farholde specialty munitions and now wanted lion fur. {We} took eight prized hides from the pride atop the hill in the plains.",
+    "Farholde traded hard-won goods for its munitions. {We} climbed the great hill in the middle of the plains and came back with eight lion hides."},
+[94928] = {act = "carried a bundle of lion hides to Friz Frazzlespark", giver = "Watcher Cornelius",
+    "Cornelius had already arranged the trade. {We} took the bundle of lion hides to Friz Frazzlespark at Powderfuse Port and told her who sent them.",
+    "Friz Frazzlespark was waiting at the goblin port for her furs. {We} handed over the hides from Cornelius."},
+[95288] = {act = "took Friz's stolen goods back from the Eastsea pirates", giver = "Friz Frazzlespark",
+    "Friz admitted she had stolen the goods first, before the Eastsea pirates took them. {We} got them back, and she called it {our} first lesson.",
+    "Dealing with backstabbers was the first lesson, Friz Frazzlespark said. {We} reclaimed her goods from the pirates, and she offered her wisdom free of charge."},
+[95293] = {act = "delivered The Friz Special to Captain Bentcoin's ship", giver = "Friz Frazzlespark",
+    "Friz believed Captain Bentcoin was muscling in on her turf. {We} carried her crate aboard his ship off Eastwind Shore, and he heard it ticking.",
+    "Captain Bentcoin threatened to keelhaul {us} for stepping aboard. {We} gave him The Friz Special, and he took it as her surrender, until it started to tick."},
+[94930] = {act = "returned a lost shipping crate to Friz Frazzlespark",
+    "{We} found a lost crate with a handwritten label. It belonged to Friz Frazzlespark of Powderfuse Port, so {we} carried it back to her.",
+    "The crate's label warned against opening it without supervision and showed a map with a red circle. {We} left it shut and took it to Friz."},
+[94885] = {act = "brought the Field Marshal's Log to Demar Brant",
+    "The log tracked the Twilight's Hammer through the Riverglades, and its author was missing. {We} took it to Demar Brant, who said it came too late.",
+    "{We} delivered the Field Marshal's Log to Farholde Keep. Demar Brant already knew the dangers of Sunnyglade and was troubled that {we} had found them too."},
+[94879] = {act = "gathered Twilight's Hammer documents from Sunnyglade", giver = "Ashe Amberhall",
+    "Ashe Amberhall suspected the cult planned its attacks from one place. {We} searched ruined Sunnyglade for its misplaced documents and brought them back.",
+    "Sunnyglade was beyond recovery, but the cult had left papers behind. {We} gathered them for Ashe Amberhall to piece together."},
+[94887] = {act = "found Marshal Ryan inside the Twilight's Shroud", giver = "Demar Brant",
+    "Marshal Ryan was one of the Alliance's finest scouts, and his last reports pointed west. {We} took his log into the Twilight's Shroud and found him there.",
+    "Demar Brant wanted his missing scout found. {We} followed Marshal Ryan's trail to the cult's fortress in the west."},
+[94892] = {act = "carried the dying Marshal Ryan's crest to Demar Brant", giver = "Marshal Ryan",
+    "Marshal Ryan was dying and spoke of home and Abigail. {We} carried his crest and his warning back to Demar Brant at Farholde Keep.",
+    "With his last strength, Marshal Ryan gave {us} his crest. {We} brought it to Knight Commander Demar Brant along with the marshal's warning."},
+[94982] = {act = "found the hidden stronghold of Krol'dok and killed its leader", giver = "Demar Brant",
+    "Many who went into the hidden caves to the northwest never came back. {We} found the Twilight stronghold and brought Demar Brant proof that its leader was dead.",
+    "Twilight figures had been seen in the caves by darkness. {We} went into Krol'dok, killed its leader and returned with the proof Brant wanted."},
+[94894] = {act = "carried Farholde's plea to Bolvar Fordragon in Stormwind", giver = "Demar Brant",
+    "Farholde feared enemies on two fronts. {We} carried the head of Kilgar to Bolvar Fordragon, who said the Alliance could spare nothing for one hamlet's feud.",
+    "In Stormwind Keep {we} gave Bolvar Fordragon Farholde's evidence against the Twilight's Hammer. He refused, and doubted Brant would ever bring his cavalry to the Alliance."},
+[95426] = {act = "took supply shipments from Rog'mar's training grounds", giver = "Watcher Cornelius",
+    "Watcher Cornelius saw a chance to slow Rog'mar's growth. {We} took the supply shipments from the training grounds north of the outpost.",
+    "Supplies were hard to bring to Rog'mar. {We} carried off its shipments so the Horde there would be slower to make ready for battle."},
+[95912] = {act = "took Blademaster Kaijo's banner for Ember Bladewhisper", giver = "Ember Bladewhisper",
+    "Ember Bladewhisper believed Kaijo was training better orcs at the camp north of Rog'mar. {We} brought his banner back to Farholde Keep.",
+    "Ember's soldiers were losing heart against the orcs. {We} took Blademaster Kaijo's banner so her trainees could see the Horde was nothing to fear."},
+[95984] = {act = "brought a tallstrider beak for Watcher Cornelius's lure", giver = "Watcher Cornelius",
+    "Watcher Cornelius had found the marks of a huge lion near Terral's Watch. {We} brought him an intact tallstrider beak to make a whistle for the hunt.",
+    "Cornelius feared Demar's anger if a man-eater prowled under his watch. {We} fetched a tallstrider beak so he could mimic a wounded bird and lure the lion out."},
+[94668] = {act = "reported to Jezap at the Bloodmaster's Ring", giver = "Clugfist",
+    "After {we} smashed the weak Twilight ogres, Clugfist sent {us} on to Jezap, the goblin of the Bloodmaster's Ring. The Bloodmaster was watching.",
+    "At Bolder'ok {we} came before Jezap and the Bloodmaster. They meant to judge whether {we} belonged near the precipice of power."},
+[94669] = {act = "paid the safety deposit to enter the Bloodmaster's Ring", giver = "Jezap Jinglesprocket",
+    "A collector wanted a safety deposit before {we} could fight, for {our} own safety. {We} paid, and qualified for the Bloodmaster's Ring.",
+    "The collector threatened to tell Clugfist {we} would not prove {our} strength. {We} paid the deposit and the ring was open to {us}."},
+[94670] = {act = "beat Buzzbeak in the Bloodmaster's Ring", giver = "Jezap Jinglesprocket",
+    "The ring's goblin promised fame and an easy first fight. {We} faced Buzzbeak, a flighty fiend, and brought it down before it could take {our} belongings.",
+    "The first bout for {us} in the Bloodmaster's Ring was against Buzzbeak. {We} won it, as the goblin had expected."},
+[94739] = {act = "beat Kronk in the pit of the Bloodmaster's Ring", giver = "Jezap Jinglesprocket",
+    "The announcer worked up the crowd and sent Kronk in, a brawler good at pummeling anything in his path. {We} put him down in the pit.",
+    "Kronk was not very bright, the announcer said, but he could hit. {We} faced him in the pit of the Bloodmaster's Ring and won."},
+[94962] = {act = "beat Bonegnaw for the ogres of the Bloodmaster's Ring", giver = "Jezap Jinglesprocket",
+    "A few wins did not make a champion, the goblin said, and he sent Bonegnaw at {us}. {We} won, and the ogres seemed entertained.",
+    "The ogres wanted a fight worth watching, and {we} gave them one against Bonegnaw. The goblin warned {us} not to take pride in it."},
+[94964] = {act = "beat Mog'thar in the Bloodmaster's Ring", giver = "Jezap Jinglesprocket",
+    "The announcer called Mog'thar no joke. {We} stepped into the Bloodmaster's Ring and beat the next contender in front of the crowd.",
+    "The crowd wanted another contender, and the announcer gave them Mog'thar. {We} won the bout."},
+[94733] = {act = "found Gobam in Bolder'ok about food for a pet boar", giver = "Jezap Jinglesprocket",
+    "Jezap said his work kept him busy, so {we} went to find Gobam east of Clugfist's clubhouse. Chub'chob's pet boar Snufflesnout needed food.",
+    "Gobam disliked Jezap but was a good friend of Chub'chob. {We} found him in Bolder'ok, and he agreed to help feed Snufflesnout."},
+[94734] = {act = "gathered sweet berries and riverweed for Gobam", giver = "Gobam",
+    "Snufflesnout loved good food, and Gobam wanted to make her something special. {We} gathered sweet berries and riverweed for the treat.",
+    "Gobam needed berries and plants from the river for Chub'chob's pet boar. {We} brought them back to him in Bolder'ok."},
+[94737] = {act = "carried Gobam's treat for Snufflesnout to Jezap", giver = "Gobam",
+    "Gobam said Snufflesnout would snort with happiness at the treat. {We} took the bundle to Jezap and told him to talk less, as Gobam asked.",
+    "{We} delivered the treat for Chub'chob's boar to Jezap Jinglesprocket. Keeping Snufflesnout happy, he joked, meant keeping Chub'chob happy."},
+[94965] = {act = "fought Chub'chob's boar Snufflesnout in the Bloodmaster's Ring", giver = "Jezap Jinglesprocket",
+    "Jezap laid out Snufflesnout's favorite treat to draw her into the ring. {We} fought and beat Chub'chob's companion, and the ogres took it badly.",
+    "Proving {our} strength to the ogres mattered above all, Jezap said. {We} beat Snufflesnout in the ring, and after that {we} had to take care around the ogres."},
+[95063] = {act = "beat Chub'chob and became champion of the Bloodmaster's Ring", giver = "Jezap Jinglesprocket",
+    "{We} had angered Chub'chob, Bloodmaster of Bolder'ok, and faced him alone in his ring. {We} won, and Clugfist heard that {we} were the new champion.",
+    "The entry fee did not cover an accidental death, the attendant warned. {We} beat Chub'chob anyway, and the ogres welcomed {us} to fight and feast with them."},
+}
+for id, pov in pairs(POV) do
+    if P.questIDs[id] then P.questIDs[id].pov = pov end
+end
+
+---------------------------------------------------------------- registration
+-- Drop any stage or title another pack already owns (it loads earlier and wins).
+P.skipped = {}
+for id in pairs(P.questIDs) do
+    if L.questStoryIDs and L.questStoryIDs[id] then P.questIDs[id] = nil; P.skipped[#P.skipped + 1] = id end
+end
+for title in pairs(P.quests) do
+    if L.questStory[title] and L.questStory[title].pack then P.quests[title] = nil end
+end
+table.sort(P.skipped)
+L.RegisterStoryPack("forever_riverglades", P)

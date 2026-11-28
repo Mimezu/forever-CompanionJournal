@@ -207,10 +207,18 @@ local lastZone -- where you were before the crossing
 -- How you crossed: a hearthstone or a portal cast a moment before; the goblin
 -- boat between Booty Bay and Ratchet; otherwise your side's transport (Horde
 -- zeppelins, Alliance boats).
+-- The goblins' boats, by the two lands they join (Forever's Steamwheedle Port to Powderfuse
+-- Port in the Riverglades, 2026-11-28: it was told as a zeppelin).
+local GOBLIN_BOATS = {{"Stranglethorn Vale", "The Barrens"}, {"Tanaris", "Riverglades"}}
+function A.GoblinBoat(from, to)
+    for _, pair in ipairs(GOBLIN_BOATS) do
+        if (from == pair[1] and to == pair[2]) or (from == pair[2] and to == pair[1]) then return true end
+    end
+    return false
+end
 local function HowCrossed(from, to)
     if travelSpell and Now() - travelSpell.t <= 90 then return travelSpell.how end
-    local boatZones = {["Stranglethorn Vale"] = true, ["The Barrens"] = true}
-    if boatZones[from or ""] and boatZones[to or ""] then return "boat" end
+    if A.GoblinBoat(from, to) then return "boat" end
     return A.PlayerFaction and A.PlayerFaction() == "Horde" and "zeppelin" or "boat"
 end
 local function CheckVoyage(zone)

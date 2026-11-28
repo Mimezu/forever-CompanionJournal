@@ -1,5 +1,12 @@
 # Companion Journal: changes
 
+## 1.58.0 (2026-11-28)
+
+- The Riverglades told: 159 of its quests have their stories now (Whizzbuzz and the Eastsea pirates, Argo's sea monster, Neza's lion hunt, Scoutmaster Vargas, Friz Frazzlespark's crates, Tan'jani, Bolder'ok, Farholde and more), from Lore Forever's facts
+- A stay of three errands or more the book has no words for keeps its place ("We found plenty of work in the Riverglades") instead of "by way of" it
+- The goblin boat from Steamwheedle Port to the Riverglades is a boat, not a zeppelin (past crossings too)
+- More foes take "the" (the Brinescale Sorceress, the Scarlet Centurion); a quest named after its place is not said twice
+
 ## 1.57.0 (2026-11-28)
 
 - Level-up pictures show even when the chapter says the level in words ("level forty-two") or sums levels up; a picture with no mention goes at the chapter's end

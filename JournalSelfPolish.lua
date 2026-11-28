@@ -82,11 +82,12 @@ end
 local TITLE = {}
 for w in ("Lord Lady King Queen Prince Princess Baron Baroness Captain Commander General Archmage Arch High Grand Overlord "
     .. "Chief Chieftain Warchief Highlord Count Duke Magister Magistrate Master Mistress Elder Old Young Sir Brother Sister "
-    .. "Father Mother Bishop Inquisitor Interrogator Houndmaster Bloodmage Arcanist Herod Scarlet"):gmatch("%a+") do TITLE[w] = true end
+    .. "Father Mother Bishop Inquisitor Interrogator Houndmaster Bloodmage Arcanist Herod"):gmatch("%a+") do TITLE[w] = true end
 local KINDS = {}
 for w in ("guardian anomaly exile elemental ancient devourer construct sentinel automaton golem spirit wraith phantom specter "
     .. "abomination horror colossus behemoth lasher treant watcher keeper warden defender protector sentry ooze slime "
-    .. "geist ghoul gargoyle shade banshee elemental revenant servitor"):gmatch("%a+") do KINDS[w] = true end
+    .. "geist ghoul gargoyle shade banshee elemental revenant servitor sorceress centurion champion myrmidon siren "
+    .. "priestess acolyte zealot initiate disciple cultist guardsman soldier footman knight"):gmatch("%a+") do KINDS[w] = true end
 local OF_KINDS = {}
 for w in ("shade avatar herald spirit echo servant druid champion keeper guardian voice wrath fury heart eye hand"):gmatch("%a+") do OF_KINDS[w] = true end
 function P.Generic(name)
@@ -226,7 +227,6 @@ function P.Colons(text)
     return text
 end
 
--- The chapter, paragraph by paragraph. `names`: the day's foes and bosses (plain names).
 -- "We went to the Alterac Mountains on an errand." with no one named, and the next sentence
 -- takes us there: the bare errand says nothing the road does not.
 function P.BareErrand(sentence, nextSentence)
@@ -242,6 +242,16 @@ local function LastPlaceOf(sentence, foes)
     local last
     for p in sentence:gmatch("{p:([^}]+)}") do if not foes[p] then last = p end end
     return last
+end
+
+-- "We saw The Drowned City through." in a paragraph about the Drowned City: a quest named after
+-- the place says nothing the place does not.
+function P.BareTitle(sentence, paragraph)
+    local title = sentence:match("^We saw {q:(.-)} through%.$") or sentence:match("^I saw {q:(.-)} through%.$")
+    if not title then return sentence end
+    local bare = title:gsub("^The ", "")
+    for p in paragraph:gmatch("{p:([^}]+)}") do if p == title or p == bare then return "" end end
+    return sentence
 end
 
 -- The chapter, paragraph by paragraph. `names`: the day's foes and bosses (plain names).
@@ -271,6 +281,7 @@ function P.Apply(text, names)
             local nextSentence = s[i + 1] or (all[pi + 1] and all[pi + 1][1])
             sentence = P.Alone(sentence, s[i + 1]) or sentence
             sentence = P.BareErrand(sentence, nextSentence)
+            if sentence ~= "" then sentence = P.BareTitle(sentence, table.concat(s, " ")) end
             if sentence ~= "" and lastSentence then sentence = P.AfterPastime(lastSentence, sentence) end
             if sentence ~= "" and #out > 0 then sentence = P.There(out[#out], sentence) end
             if sentence ~= "" then sentence = P.Already(sentence, lastPlace) end

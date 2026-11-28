@@ -452,6 +452,20 @@ local function Facts(day)
             f.levels[#f.levels + 1] = tonumber(scene.text)
         end
     end
+    -- (a crossing recorded as a zeppelin between two lands a goblin boat joins was the boat: the
+    -- recorder knew only Booty Bay to Ratchet before 2026-11-28. The telling's own copies only.)
+    if A.GoblinBoat then
+        for i, s in ipairs(f.stretches) do
+            local nextStretch = f.stretches[i + 1]
+            for _, event in ipairs(s.events) do
+                if event.k == "voyage" and event.d == "zeppelin" then
+                    local from = Clean(event.z or s.zone or "")
+                    local to = nextStretch and Clean(nextStretch.zone or "")
+                    if to and A.GoblinBoat(from, to) then event.d = "boat" end
+                end
+            end
+        end
+    end
     return f
 end
 -- A stretch worth a line: some time, or something in it.

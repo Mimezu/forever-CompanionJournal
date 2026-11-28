@@ -56,4 +56,8 @@ same(P.Apply("I fished at {p:Tarren Mill} for two hours, and caught over a hundr
 same(P.Apply("We went to the {p:Alterac Mountains} on an errand.\n\nWe left the {p:Hillsbrad Foothills} for the {p:Alterac Mountains}."),
     "We left the {p:Hillsbrad Foothills} for the {p:Alterac Mountains}.", "bare errand")
 
+same(P.Apply("{p:Brinescale Sorceress} killed me. {p:Scarlet Centurion} fell.", {"Brinescale Sorceress", "Scarlet Centurion"}),
+    "The {p:Brinescale Sorceress} killed me. The {p:Scarlet Centurion} fell.", "more kinds")
+same(P.Apply("Then we went into the {p:Drowned City}. We saw {q:The Drowned City} through. We left."),
+    "Then we went into the {p:Drowned City}. We left.", "a quest named after the place")
 print("Polish: " .. checks .. " checks passed")

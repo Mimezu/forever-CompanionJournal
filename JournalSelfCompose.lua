@@ -2816,12 +2816,34 @@ function C.Apply(ctx)
         end
     end
     if P.crossRun and P.crossRunNew and P.crossOnly then
+        -- (2026-11-28: a stay of three errands and more that the chapter tells none of, in a land
+        -- the book has no words for yet, keeps its place: where it was, no count. Five hours in
+        -- the Riverglades had become "by way of the Riverglades")
+        for _, ep in ipairs(episodes) do
+            local pool = (W.compose or {}).stayWorkPlace
+            if ep.kind ~= "dungeon" and #(ep.quests or {}) >= 3 and pool and pool[1] then
+                local told, lastT = false, ep.t
+                for _, x in ipairs(byEp[ep] or {}) do
+                    if not x.drop and (x.cls == "quest" or inRun[x] or (x.meta and x.meta.compose == "fold")) then told = true end
+                end
+                for _, q in ipairs(ep.quests) do lastT = math.max(lastT or 0, q.t or 0) end
+                if not told then
+                    local party = #(ep.party or {}) > 0
+                    local tokens = {We = party and "We" or "I", we = party and "we" or "I", place = Place(ep.zone)}
+                    local l = {n = #out + 655 + ep.index, cls = "what", t = lastT, ep = ep, text = Fill(pool[Hash(tostring(ctx.seed or "") .. ":stay:" .. ep.index) % #pool + 1], tokens),
+                        major = false, kind = "fold", meta = {t = lastT, compose = "fold", stayWork = true}}
+                    lines[#lines + 1] = l
+                    byEp[ep] = byEp[ep] or {}
+                    byEp[ep][#byEp[ep] + 1] = l
+                end
+            end
+        end
         local function Substance(ep)
             if ep.kind == "dungeon" or ep.expedition then return true end
             -- (round 9: the fold of a stay's untold work is not what names it)
             for _, x in ipairs(byEp[ep]) do
                 if not x.drop and (inRun[x] or x.cls == "quest" or x.cls == "death" or x.cls == "milestone" or x.cls == "open"
-                    or (x.cls == "what" and x.kind ~= "first" and x.kind ~= "peril" and x.kind ~= "fold" and not Any(Plain(x.text):lower(), FIRST))) then return true end
+                    or (x.cls == "what" and x.kind ~= "first" and x.kind ~= "peril" and (x.kind ~= "fold" or (x.meta and x.meta.stayWork)) and not Any(Plain(x.text):lower(), FIRST))) then return true end
             end
             return false
         end
