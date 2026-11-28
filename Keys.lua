@@ -78,6 +78,8 @@ end
 -- The one setter listening, if any: starting another stops it.
 local listening
 local catcher
+-- (the pad lets every press pass while a key is being set)
+function Keys.Listening() return listening ~= nil end
 
 local function Catcher()
     if catcher then return catcher end

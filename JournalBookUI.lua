@@ -2547,9 +2547,24 @@ local function SectionChoice(section, y, label, choices, get, set, note)
         item.button:SetPoint("TOPLEFT", x, row)
         x = x + w + 6
     end
+    -- (on the pad, one stop: the chosen value; left / right choose the next one)
+    local function Nudge(dir)
+        local current, at = get(), 1
+        for i, item in ipairs(buttons) do if item.value == current then at = i end end
+        local item = buttons[math.max(1, math.min(#buttons, at + dir))]
+        if not item or item.value == current then return end
+        set(item.value); A.RefreshBook()
+        if book.pad then book.pad:Rescope(item.button) end
+    end
+    for _, item in ipairs(buttons) do item.button.padNudge = Nudge end
     section.updates[#section.updates + 1] = function()
-        local current = get()
-        for _, item in ipairs(buttons) do SetChosen(item.button, item.value == current) end
+        local current, any = get(), false
+        for _, item in ipairs(buttons) do
+            SetChosen(item.button, item.value == current)
+            item.button.padSkip = item.value ~= current or nil
+            any = any or item.value == current
+        end
+        if not any and buttons[1] then buttons[1].button.padSkip = nil end
     end
     y = math.min(row - 26, stacked and row - 26 or (y - TextHeight(head, column - 10) - 8))
     if note then
@@ -3334,6 +3349,23 @@ local function PadFocusOn(entry)
     end
     mark.padFocus:Show()
 end
+-- The page column (docs/PAD.md): the page's own controls, which the bookmarks can't
+-- reach (the contents, a chapter's notes and Retell, Settings, a companion's card, the
+-- wizard). MimezuPad's ring moves among them; the bookmarks keep their gold wash.
+local function PageRegions()
+    if state.view == "people" then return {book.manager and book.manager.right} end
+    if state.view == "npcs" then return {book.npcManager and book.npcManager.right} end
+    if state.view == "settings" then return {book.contents, book.panel} end
+    return {book.left, book.right, book.cardHost}
+end
+local function PageControls()
+    local out = {}
+    if not (MimezuPad and MimezuPad.Collect) then return out end
+    for _, region in ipairs(PageRegions()) do
+        if region and region:IsShown() then MimezuPad.Collect(region, out) end
+    end
+    return out
+end
 local function PadColumns()
     local leftCol, rightCol = {}, {}
     for _, entry in ipairs(book.padMarks or {}) do
@@ -3344,6 +3376,7 @@ local function PadColumns()
     local columns = {}
     if #leftCol > 0 then columns[#columns + 1] = {name = "left", list = leftCol} end
     if state.view == "people" or state.view == "npcs" then columns[#columns + 1] = {name = "list"} end
+    if #PageControls() > 0 then columns[#columns + 1] = {name = "page"} end
     if #rightCol > 0 then columns[#columns + 1] = {name = "right", list = rightCol} end
     return columns
 end
@@ -3371,6 +3404,18 @@ local function ShowFocus()
     if not PadOn() then return end
     local column = PadColumn()
     if not column then return end
+    -- (the ring only in the page column; elsewhere the book's own focus)
+    local pad = book.pad
+    if pad then
+        if column.name == "page" then
+            -- (a book button turned the page under the ring: it starts again at the top)
+            if book.padInPage then pad:Rescope() else book.padInPage = true; pad:Enter(book) end
+            return
+        else
+            -- (on the bookmarks: no ring, no legend; also right after the book opens)
+            book.padInPage = nil; pad:Leave()
+        end
+    end
     if column.list then
         state.padRow = math.max(1, math.min(state.padRow or 1, #column.list))
         PadFocusOn(column.list[state.padRow])
@@ -3396,6 +3441,18 @@ local function PadTool(title)
         if entry.title == title and entry.mark.action then return entry.mark.action end
     end
 end
+-- The column on that side (-1 / 1), on its open bookmark. False: none there.
+local function StepColumn(step)
+    local _, index, columns = PadColumn()
+    local nextColumn = columns and columns[(index or 1) + step]
+    if not nextColumn then return false end
+    state.padCol = nextColumn.name
+    if nextColumn.list then
+        state.padRow = 1
+        for n, entry in ipairs(nextColumn.list) do if entry.chosen then state.padRow = n end end
+    end
+    return true
+end
 function A.BookPad(button)
     if button == "PAD2" and A.LoreNoteIsOpen and A.LoreNoteIsOpen() then A.CloseLoreNote(); return end
     if not book or not book:IsShown() then return end
@@ -3410,7 +3467,7 @@ function A.BookPad(button)
         return
     end
     if A.RoadMap and A.RoadMap.Pad and A.RoadMap.Pad(button) then return end
-    local column, index, columns = PadColumn()
+    local column = PadColumn()
     if button == "PADDUP" or button == "PADDDOWN" then
         local step = button == "PADDUP" and -1 or 1
         if column and column.list then
@@ -3420,14 +3477,7 @@ function A.BookPad(button)
             state.focusRow = (state.focusRow or 1) + step
         end
     elseif button == "PADDLEFT" or button == "PADDRIGHT" then
-        local nextColumn = columns and columns[(index or 1) + (button == "PADDLEFT" and -1 or 1)]
-        if nextColumn then
-            state.padCol = nextColumn.name
-            if nextColumn.list then
-                state.padRow = 1
-                for n, entry in ipairs(nextColumn.list) do if entry.chosen then state.padRow = n end end
-            end
-        end
+        StepColumn(button == "PADDLEFT" and -1 or 1)
     elseif button == "PAD1" then
         if column and column.list then
             local entry = column.list[state.padRow or 1]
@@ -3458,6 +3508,48 @@ function A.BookPad(button)
     ShowFocus()
 end
 do
+    -- The book keeps its own catcher (OnGamePadButtonDown, as before). In the page column
+    -- it hands the D-pad, A and B to MimezuPad (no catcher of its own), unless a map, a
+    -- picture or a lore note is over the page; every other button stays the book's.
+    local RING = {PADDUP = true, PADDDOWN = true, PADDLEFT = true, PADDRIGHT = true, PAD1 = true, PAD2 = true}
+    local function Over()
+        local card = _G.CompanionJournalDeathCard
+        return (A.LoreNoteIsOpen and A.LoreNoteIsOpen()) or (card and card:IsShown())
+            or (A.RoadMap and A.RoadMap.IsOpen()) or false
+    end
+    local function Press(button)
+        if book.pad and book.padInPage and RING[button] and not Over() and book.pad:Press(button) then return end
+        A.BookPad(button)
+    end
+    local function Popup()
+        for _, f in ipairs({book.notePopup, _G.CompanionJournalColorPopover, _G.CompanionJournalGlyphPopover}) do
+            if f and f:IsShown() then return f end
+        end
+    end
+    local function AttachPad()
+        book.pad = MimezuPad.Attach(book, {
+            catcher = false,
+            -- (B in the page: back to the bookmarks beside it)
+            back = function()
+                if not book.padInPage then return false end
+                if not StepColumn(-1) then StepColumn(1) end
+                ShowFocus()
+                return true
+            end,
+            -- (off the page's side: the bookmarks that way)
+            edge = function(dir)
+                if not (book.padInPage and (dir == "left" or dir == "right")) then return false end
+                if not StepColumn(dir == "left" and -1 or 1) then return false end
+                ShowFocus()
+                return true
+            end,
+            controls = function() return book.padInPage and PageControls() or {} end,
+            popup = Popup,
+            busy = function() return A.Keys and A.Keys.Listening and A.Keys.Listening() or false end,
+            footer = {book.footer, "LEFT", 0, 0},
+            words = {PAD3 = "Atlas", PAD4 = "Add"},
+        })
+    end
     local function Hook()
         if not book or book.padHooked or not book.EnableGamePadButton then return end
         book.padHooked = true
@@ -3465,13 +3557,17 @@ do
         book.pageFocus = book:CreateTexture(nil, "BACKGROUND", nil, -3)
         book.pageFocus:SetPoint("TOPLEFT", book.right, "TOPLEFT", -3, 3); book.pageFocus:SetPoint("BOTTOMRIGHT", book.right, "BOTTOMRIGHT", 3, -3)
         book.pageFocus:SetColorTexture(1, 0.82, 0, 0.8); book.pageFocus:Hide()
-        book:SetScript("OnGamePadButtonDown", function(_, button) A.BookPad(button) end)
+        if MimezuPad and MimezuPad.Attach then AttachPad() end
+        book:SetScript("OnGamePadButtonDown", function(_, button) Press(button) end)
         book:HookScript("OnShow", function()
             local on = PadOn()
             book:EnableGamePadButton(on)
             if on then state.focus = state.focus or "contents"; ShowFocus() end
         end)
-        book:HookScript("OnHide", function() book:EnableGamePadButton(false) end)
+        book:HookScript("OnHide", function()
+            book:EnableGamePadButton(false)
+            if book.padInPage then book.padInPage = nil; if book.pad then book.pad:Leave() end end
+        end)
         if book:IsShown() then book:EnableGamePadButton(PadOn()) end
     end
     for _, name in ipairs({"OpenBook", "OpenBookPeople", "OpenBookSettings"}) do

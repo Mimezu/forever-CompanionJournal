@@ -1,5 +1,9 @@
 # Companion Journal: changes
 
+## 1.59.0 (2026-11-28)
+
+- Gamepad: the page itself is a stop after the right-hand bookmarks (D-pad right from them). There a gold ring moves over its controls: the contents, Retell, Write and notes, every setting, a companion's card, the Add someone steps. A picks, B goes back to the bookmarks. On a setting with choices, left/right change the value. Every bookmark hop and button works as before (see docs/PAD.md)
+
 ## 1.58.0 (2026-11-28)
 
 - The Riverglades told: 159 of its quests have their stories now (Whizzbuzz and the Eastsea pirates, Argo's sea monster, Neza's lion hunt, Scoutmaster Vargas, Friz Frazzlespark's crates, Tan'jani, Bolder'ok, Farholde and more), from Lore Forever's facts
