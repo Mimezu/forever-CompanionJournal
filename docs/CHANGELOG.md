@@ -1,5 +1,9 @@
 # Companion Journal: changes
 
+## 1.59.1 (2026-11-28)
+
+- Fixed: the book stopped with an error after a /reload and at each fishing cast, on days where an errand closed a hand-over told earlier that day.
+
 ## 1.59.0 (2026-11-28)
 
 - Gamepad: the page itself is a stop after the right-hand bookmarks (D-pad right from them). There a gold ring moves over its controls: the contents, Retell, Write and notes, every setting, a companion's card, the Add someone steps. A picks, B goes back to the bookmarks. On a setting with choices, left/right change the value. Every bookmark hop and button works as before (see docs/PAD.md)

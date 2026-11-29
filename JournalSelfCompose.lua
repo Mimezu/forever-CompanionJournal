@@ -402,7 +402,7 @@ local function Select(ctx, lines, inRun, episodes, D)
     -- is told in its full account at its own time whatever the budget, and the composer tells the
     -- episode as one paragraph, the place and the want, the fight, its cost, what came of it)
     for _, u in ipairs(sel.units or {}) do
-        if u.kind == "act" and not u.promote then
+        if u.kind == "act" and u.act and not u.promote then
             local ep = EpisodeAt(u.t or 0, episodes)
             if (ep.kind == "field" or ep.kind == "deaths") and #ep.quests >= 2 and (ep.mine >= 1 or ep.theirs >= 2) then
                 local full = Sel.Account(sel, u)
@@ -592,7 +592,8 @@ local function Select(ctx, lines, inRun, episodes, D)
                         and ((o.plain or "") .. " " .. tostring(o.giver or "")):find(giverWord, 1, true) then closes = true end
                 end
             end
-            if kill or ends or firstUnit[u] or spine or setup then Tell(u, kill)
+            -- (a scene has no act to pick: a closing scene is told as scenes are, short)
+            if kill or ends or firstUnit[u] or spine or setup or (closes and u.kind == "scene") then Tell(u, kill)
             elseif closes then
                 -- (round 26: the closing hand-over as its own act, at its own place and minute)
                 u.mode = "act"
