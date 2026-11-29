@@ -3181,36 +3181,119 @@ function A.RefreshJournal(person, scrollToEnd)
     C_Timer.After(3, function() pendingDot = false; A.UpdateBookMinimap() end)
 end
 
--- The new-chapter notice, when you rest (an inn, a city) and today's chapter is new.
+-- The new-chapter notice, when you rest (an inn, a city) and today's chapter is new: a slip
+-- torn from the book's own paper (Media\Notice\slip.tga, cut from the lore notes' ivory sheet,
+-- its shadow in the texture), laid at the top of the screen. The minimap's red bead and a small
+-- "New chapter"; the chapter's title in the book's red ink and its first words when the chapter
+-- is told (asked through the telling cache; the slip fills in when a telling lands), else the
+-- weekday and the place; "Read" is the book's own ink control. It settles in with a fade, waits
+-- a quarter minute (longer under the mouse), lifts away with a fade; it goes as well when the
+-- book opens. Left click reads, right click puts it away. No pad of its own: the pad opens the
+-- book as before. A quiet paper sound as it lands, off with the Road's "Sounds".
 local notice
+local SLIP = {file = "Interface\\AddOns\\CompanionJournal\\Media\\Notice\\slip", w = 512, h = 256, box = {26, 44, 486, 196}}
+local NOTICE_W, NOTICE_REST, NOTICE_HOLD = 300, -140, 15
+local function NoticeSound()
+    if not PlaySound or not SOUNDKIT or (A.db and A.db.roadSounds == false) then return end
+    for _, name in ipairs({"IG_QUEST_LOG_OPEN", "IG_ABILITY_PAGE_TURN"}) do
+        if SOUNDKIT[name] then pcall(PlaySound, SOUNDKIT[name]); return end
+    end
+end
+-- Today's chapter as the book tells it, when kept: its title and its first words (one line).
+-- `ready` is called when a telling lands later. Nil in Simple, or while nothing is told yet.
+local function NoticeStory(me, day, ready)
+    local person = A.SelfPerson and A.SelfPerson(me)
+    local Kept = A.TellCache
+    if not person or not (Kept and Kept.Book and Kept.ON) or not A.JournalVoice or A.JournalVoice() ~= "story" then return nil end
+    local brief = (A.JournalMode and A.JournalMode() ~= "all") and true or false
+    local told = Kept.Book("self", person, {brief = brief, retell = false}, function() return A.JournalBook(person) end, ready)
+    local story = told and told[day]
+    if not story or not story.title or type(story.text) ~= "string" or story.text == "" then return nil end
+    local Plain = A.JournalPlain or function(text) return text end
+    local words = Plain(story.text):gsub("|H.-|h(.-)|h", "%1"):gsub("^%s+", ""):gsub("[\r\n].*$", "")
+    if #words > 72 then words = words:sub(1, 72):gsub("%s+%S*$", ""):gsub("[%s%p]+$", "") .. "\226\128\166" end
+    return Plain(story.title), words
+end
 local function ShowNotice(day)
     if not notice then
-        notice = CreateFrame("Frame", "CompanionJournalBookNotice", UIParent)
-        notice:SetSize(300, 64); notice:SetPoint("TOP", 0, -140)
+        notice = CreateFrame("Button", "CompanionJournalBookNotice", UIParent)
+        local s = NOTICE_W / (SLIP.box[3] - SLIP.box[1])
+        notice:SetSize(NOTICE_W, math.floor((SLIP.box[4] - SLIP.box[2]) * s + 0.5))
+        notice:SetPoint("TOP", 0, NOTICE_REST)
         notice:SetFrameStrata("DIALOG")
-        local bg = notice:CreateTexture(nil, "BACKGROUND")
-        bg:SetAllPoints(); bg:SetAtlas("QuestBG-Parchment")
-        local rim = notice:CreateTexture(nil, "BACKGROUND", nil, -1)
-        rim:SetPoint("TOPLEFT", -2, 2); rim:SetPoint("BOTTOMRIGHT", 2, -2); rim:SetColorTexture(0.24, 0.16, 0.07, 1)
+        notice:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+        -- (the slip: the frame is its box; the texture around it carries the shadow and the slant)
+        local paper = notice:CreateTexture(nil, "BACKGROUND")
+        paper:SetTexture(SLIP.file)
+        paper:SetPoint("TOPLEFT", -SLIP.box[1] * s, SLIP.box[2] * s)
+        paper:SetSize(SLIP.w * s, SLIP.h * s)
+        local bead = notice:CreateTexture(nil, "ARTWORK")
+        bead:SetSize(10, 10); bead:SetPoint("TOPLEFT", 14, -14); bead:SetTexture("Interface\\COMMON\\Indicator-Red")
+        notice.label = notice:CreateFontString(nil, "ARTWORK", "GameFontNormalSmall")
+        notice.label:SetPoint("LEFT", bead, "RIGHT", 5, 0); notice.label:SetText("New chapter")
+        notice.label:SetTextColor(INK_SOFT[1], INK_SOFT[2], INK_SOFT[3]); notice.label:SetShadowOffset(0, 0)
         notice.title = notice:CreateFontString(nil, "ARTWORK", "GameFontNormal")
-        notice.title:SetPoint("TOPLEFT", 12, -10); notice.title:SetTextColor(CHAPTER[1], CHAPTER[2], CHAPTER[3]); notice.title:SetText("New chapter")
+        local face = A.BookTitleFont and A.BookTitleFont(19)
+        if face then notice.title:SetFontObject(face) end
+        notice.title:SetPoint("TOPLEFT", 14, -29); notice.title:SetWidth(NOTICE_W - 28); notice.title:SetJustifyH("LEFT")
+        notice.title:SetWordWrap(false); notice.title:SetTextColor(CHAPTER[1], CHAPTER[2], CHAPTER[3]); notice.title:SetShadowOffset(0, 0)
         notice.text = notice:CreateFontString(nil, "ARTWORK", "QuestFont")
-        notice.text:SetPoint("TOPLEFT", 12, -30); notice.text:SetWidth(200); notice.text:SetJustifyH("LEFT"); notice.text:SetTextColor(INK[1], INK[2], INK[3])
-        local read = CreateFrame("Button", nil, notice, "UIPanelButtonTemplate")
-        read:SetSize(70, 22); read:SetPoint("RIGHT", -10, -6); read:SetText("Read")
-        read:SetScript("OnClick", function()
-            notice:Hide()
+        notice.text:SetPoint("TOPLEFT", 14, -55); notice.text:SetWidth(NOTICE_W - 14 - 76); notice.text:SetJustifyH("LEFT")
+        notice.text:SetWordWrap(false); notice.text:SetTextColor(INK[1], INK[2], INK[3]); notice.text:SetShadowOffset(0, 0)
+        local read = CreateFrame("Button", nil, notice)
+        read:SetSize(46, 17); read:SetPoint("BOTTOMRIGHT", -14, 10)
+        read.label = read:CreateFontString(nil, "ARTWORK", "GameFontNormalSmall"); read.label:SetPoint("CENTER"); read.label:SetText("Read")
+        if A.StyleBookControl then A.StyleBookControl(read, false) end
+        notice.read = read
+        local function Leave() if notice.phase ~= "out" then notice.phase, notice.t = "out", 0 end end
+        local function Read()
+            Leave()
             local me = A.Me and A.Me()
             if me then A.OpenBook("self:" .. me); state.jumpUnread = true; A.RefreshBook() end
+        end
+        read:SetScript("OnClick", Read)
+        notice:SetScript("OnClick", function(_, mouseButton) if mouseButton == "RightButton" then Leave() else Read() end end)
+        local function Place(y, alpha) notice:SetAlpha(alpha); notice:ClearAllPoints(); notice:SetPoint("TOP", 0, y) end
+        notice:SetScript("OnUpdate", function(self, elapsed)
+            self.t = (self.t or 0) + (elapsed or 0)
+            if self.phase == "in" then
+                local p = math.min(1, self.t / 0.45); p = 1 - (1 - p) ^ 3
+                Place(NOTICE_REST + 10 * (1 - p), p)
+                if p >= 1 then self.phase, self.t = "hold", 0 end
+            elseif self.phase == "hold" then
+                local opened = book and book:IsShown() or false
+                if opened and not self.bookOpen then Leave(); return end
+                self.bookOpen = opened
+                if self.IsMouseOver and self:IsMouseOver() then self.t = 0 end
+                if self.t >= NOTICE_HOLD then Leave() end
+            elseif self.phase == "out" then
+                local p = math.min(1, self.t / 0.6)
+                Place(NOTICE_REST + 6 * p * p, 1 - p)
+                if p >= 1 then self.phase = nil; self:Hide() end
+            end
         end)
-        if A.OptionsSkin then A.OptionsSkin.Button(read) end
+        notice:SetScript("OnHide", function(self) self.phase = nil end)
     end
+    local me = A.Me and A.Me()
     local weekday = date and date("%A", (A.JournalEvening and A.JournalEvening(time()) or time())) or "Today"
     local zone = GetRealZoneText and GetRealZoneText() or ""
-    notice.text:SetText(weekday .. (zone ~= "" and (", " .. zone) or ""))
+    local function Fill(ready)
+        local title, words = nil, nil
+        if me then title, words = NoticeStory(me, day, ready) end
+        notice.title:SetText(title or weekday)
+        notice.text:SetText(words or (title and weekday or zone))
+    end
+    notice.day = day
+    -- (once: when the telling lands while the slip is up, the chapter's title and words take over)
+    Fill(function()
+        if notice.day == day and notice:IsShown() and notice.phase ~= "out" then Fill(nil) end
+    end)
+    notice.bookOpen = book and book:IsShown() or false
+    notice.phase, notice.t = "in", 0
+    notice:SetAlpha(0)
     notice:Show()
+    NoticeSound()
     A.db.bookNoticed = day
-    if C_Timer and C_Timer.After then C_Timer.After(15, function() if notice then notice:Hide() end end) end
 end
 local watcher = CreateFrame("Frame")
 watcher:RegisterEvent("PLAYER_UPDATE_RESTING")
