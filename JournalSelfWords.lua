@@ -630,7 +630,7 @@ W.killMany = {"{We} killed {bosses}.", "Inside, {we} brought down {bosses}.", "{
 -- (round 4: no "down" in these, the entry and the retry have it)
 W.bossLeadOne = {"{Before} fell first.", "{Before} came first, and fell."}
 W.bossLeadMany = {"{Before} fell first, one after another.", "{Before} came first, and fell one after another."}
-W.bossLeadOneNext = {"{Before} fell next.", "Next came {before}, and fell."}
+W.bossLeadOneNext = {"{Before} fell next.", "{Before} came next, and fell."}
 -- (lane G8: after a death or a wipe was told, the ones before the goal: neither "first" nor "next")
 W.bossLeadOneAfter = {"{Before} fell.", "{We} fought past {before}."}
 W.bossLeadManyAfter = {"{Before} fell, one after another.", "{We} fought past {before}, one after another."}
@@ -655,7 +655,7 @@ W.bossTail = {"After {him}, {we} killed {after} as well.", "{After} fell after {
 -- (the same beats for a boss the data gives no pronoun for, round 7: no "him" and no guess;
 -- the tail's {him} is then the boss's title or short name)
 W.bossGoalPlain = {
-    "Then came {boss}, the one {we} had come for, and fell.",
+    "{Boss} came next, the one {we} had come for, and fell.",
     "Then came {boss}, the one {we} had come for. That fight {we} won.",
 }
 W.bossGoalFirstPlain = {
@@ -663,7 +663,7 @@ W.bossGoalFirstPlain = {
     "{We} came straight to {boss}, the one {we} had come for, and won.",
 }
 W.bossLordPlain = {
-    "Then came {boss}, and fell.",
+    "{Boss} came next, and fell.",
     "Then came {boss}. That fight {we} won.",
 }
 W.bossLordFirstPlain = {
@@ -2928,7 +2928,7 @@ W.deathAgainFoeMany = {
 -- ({boss}: a boss that killed you on an earlier day, fallen today)
 W.bossRevengeLater = {
     "{Boss} had killed me once. This time it was {boss} who fell.",
-    "{Boss} had beaten me before. Not this time.",
+    "{Boss} had beaten me before. This time {boss} fell.",
     "I had died to {boss} before, and this time {boss} died.",
 }
 -- ({When} {zoneD} {foe} {ago}: back where a foe killed you)

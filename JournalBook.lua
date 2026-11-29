@@ -199,7 +199,7 @@ local function Add(scene, entry)
     elseif k == "pdeath" and entry.n then
         scene.events[#scene.events + 1] = {k = "pdeath", t = entry.t, n = entry.n, boss = entry.boss}
     elseif (k == "guild" or k == "home" or k == "bg" or k == "hearth") and (entry.d or k == "hearth") then
-        scene.events[#scene.events + 1] = {k = k, t = entry.t, d = entry.d,
+        scene.events[#scene.events + 1] = {k = k, t = entry.t, d = entry.d, z = entry.z,
             -- (a battleground match's end: result, length, score line, marks, the most blows, listed people)
             r = entry.r, dur = entry.dur, kb = entry.kb, hk = entry.hk, dt = entry.dt, hon = entry.hon, m = entry.m, top = entry.top, c = entry.c}
     elseif k == "craft" and entry.d then
@@ -643,6 +643,31 @@ function A.JournalBook(person)
     end
     -- A step over a border and back is not a journey: folded away, with what it owes only
     -- to being a stay; a first visit seen only that way moves to the next real stay there.
+    -- (2026-11-29: an instance whose map has a name of its own, "Atal'Byzal" inside the Drowned City:
+    -- a stay whose boss kills were all recorded in one dungeon is a stay in that dungeon, and so is
+    -- a stay on the same map with no kill of its own)
+    do
+        local dungeonNames, inside, mapOf = {}, {}, {}
+        for _, entry in ipairs(entries) do if entry.k == "dungeon" and type(entry.d) == "string" then dungeonNames[entry.d] = true end end
+        local p = 1
+        for _, entry in ipairs(entries) do
+            if entry.k == "boss" and type(entry.z) == "string" and dungeonNames[entry.z] then
+                local t = entry.t or 0
+                while outings[p] and outings[p].e < t do p = p + 1 end
+                local o = outings[p]
+                -- (only a stay whose zone is no land the book knows: a map name, not a border slip)
+                local known = A.Lore and A.Lore.ZoneLevels and o and o.zone and A.Lore.ZoneLevels(o.zone)
+                if o and t >= o.t and t <= o.e and o.zone ~= entry.z and not known then
+                    if inside[o] == nil then inside[o] = entry.z elseif inside[o] ~= entry.z then inside[o] = false end
+                end
+            end
+        end
+        for o, name in pairs(inside) do if name then mapOf[o.zone] = name end end
+        for _, o in ipairs(outings) do
+            if inside[o] then o.zone = inside[o]
+            elseif o.zone and mapOf[o.zone] and not dungeonNames[o.zone] then o.zone = mapOf[o.zone] end
+        end
+    end
     local skip, moved = FoldFlickers(outings, entries)
     -- A zone crossed on the way somewhere else is not a stop: folded into the stay before,
     -- with only the going itself (voyage, flight, hearthstone, a first crossing) kept.
@@ -715,6 +740,15 @@ function A.JournalBook(person)
                 if t >= o.t and t <= o.e then
                     if not home or (entry.z and o.zone == entry.z and home.zone ~= entry.z) then home = o end
                 elseif not loose and t >= o.t - 60 and t <= o.e + 60 then loose = o end
+            end
+            -- (2026-11-29: an entry at the very border, carrying the next stay's zone, is the next
+            -- stay's: the dungeon entry logged in the second the run began)
+            if home and entry.z and home.zone ~= entry.z then
+                for n = 1, #near do
+                    local o = outings[near[n]]
+                    local t = entry.t or 0
+                    if o.zone == entry.z and t >= o.t - 60 and t <= o.e + 60 then home = o end
+                end
             end
             if rehome[entry] then
                 home = rehome[entry]

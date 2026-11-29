@@ -165,6 +165,13 @@ local function Classify(n, ctx, ep)
     if e and e.k == "voyage" and n == 1 then return "voyage" end
     if n == 1 or kind == "origin" or kind == "open" or kind == "mood" or kind == "recap" then return "open" end
     if meta.close then return "close" end
+    -- (2026-11-29: a death or a raise first, whoever it names: "Dahlia and Sheezall, who had joined us for it, went down" is no join;
+    -- and a first visit first: "It was my first time in Westfall, and Marrow and Dahlia were with me." is the arrival)
+    if kind == "death" or kind == "deathRun" or kind == "rez" then return "death" end
+    if kind == "first" and e and e.k == "voyage" then return "voyage" end
+    if kind == "first" and Any(low, {"zeppelin", "ship carried", "boat carried", "took the boat", "carried me over", "carried me across", "carried us over", "carried us across", "took ship", "rode the lift", "flew", "flight"}) then return "what" end
+    if kind == "first" and e and (e.d == "zone" or e.d == "continent") then return "place" end
+    if kind == "first" and Any(low, {"was new to me", "had never been", "my first time there", "were new to me", "for the first time", "new country", "first time in"}) then return "place" end
     if meta.joined or Any(low, {"joined me", "joined us", "caught up with", "fell in beside", "was with me%.", "were with me%.", "came along",
         "was there too", "were there too", "was along", "joined my party", "joined the party", "at my side", "beside me", "went on together",
         "^i met %u", "^i fell in with", "^we fell in with", "my friend,", "in my party", "in the party", "came with me", "had left us", "was gone by then",
@@ -1803,9 +1810,12 @@ function C.Apply(ctx)
                     if text then lines[#lines + 1] = {n = #lines + 1, cls = "what", t = t, ep = ep, text = text, s = nil, major = false, kind = nil, meta = {t = t, compose = "adventure"}} end
                 end
                 local company, many = C.CompanyWords(f, Hash(tostring(ctx.day and ctx.day.key or "") .. ":company:" .. tostring(ep.index) .. ":" .. tostring(ctx.person and ctx.person.retell or 0)))
-                if company then
+                -- (2026-11-29: strangers who stayed under ten minutes, a party forming at a dungeon door, are not told)
+                if company and not (f.from and f.to and f.to - f.from < 600) then
                     Line(math.max(ep.t, (first and first.t or at) - 1), "adventureCompany", P.adventureCompany, {company = company, Company = Cap(company)})
-                    if f.to and f.to < (D.e or ep.e or f.to) - 60 then
+                    local intoRun = false
+                    for _, x in ipairs(episodes) do if x.kind == "dungeon" and f.to and math.abs((x.t or 0) - f.to) <= 120 then intoRun = true end end
+                    if f.to and f.to < (D.e or ep.e or f.to) - 60 and not intoRun then
                         local them = (many and "the others") or (company == "a guildmate" and "my guildmate") or "the stranger"
                         Line(math.min(f.to, (ep.e or f.to)), "adventureParted", P.adventureParted, {them = them, their = "their"})
                     end
@@ -1822,7 +1832,8 @@ function C.Apply(ctx)
                 local h = ctx.history or {}
                 if f.dangerous and not peril and h.dangerDay ~= (ctx.day and ctx.day.key or "") and type(P.adventureDanger) == "table" and #P.adventureDanger > 0 then
                     h.dangerDay, h.dangerN = ctx.day and ctx.day.key or "", (h.dangerN or 0) + 1
-                    Line(at + 1, "adventureDanger", {P.adventureDanger[(h.dangerN - 1) % #P.adventureDanger + 1]})
+                    -- (2026-11-29: said on arriving, before the work it colours, not after the first errand)
+                    Line(math.max(ep.t + 1, at - 3), "adventureDanger", {P.adventureDanger[(h.dangerN - 1) % #P.adventureDanger + 1]})
                 end
             end
         end
@@ -2270,10 +2281,13 @@ function C.Apply(ctx)
     do
         local TRANSIT = {move = true, arrive = true, voyage = true, night = true}
         -- (a glimpse of a new place on the way, "the Barrens, which was new to me", is a thing seen, not a transit)
-        local function Transit(l) return TRANSIT[l.cls] and l.kind ~= "first" and not Any(Plain(l.text):lower(), FIRST) end
+        -- (2026-11-29: a dungeon run's lines stand in the sequence too, so the legs before the run and
+        -- the legs after it are never one road: "...took us back to the Undercity. By the zeppelin ...
+        -- we came on to Thunder Bluff" told after the run that lay between them)
+        local function Transit(l) return TRANSIT[l.cls] and not inRun[l] and l.kind ~= "first" and not Any(Plain(l.text):lower(), FIRST) end
         local seq = {}
         for _, l in ipairs(lines) do
-            if not l.drop and not inRun[l] and l.cls ~= "close" and l.cls ~= "craft" and l.cls ~= "level" and l.cls ~= "milestone" and l.cls ~= "who" and l.cls ~= "rest" then seq[#seq + 1] = l end
+            if not l.drop and l.cls ~= "close" and l.cls ~= "craft" and l.cls ~= "level" and l.cls ~= "milestone" and l.cls ~= "who" and l.cls ~= "rest" then seq[#seq + 1] = l end
         end
         Sorted(seq, function(a, b) if a.t ~= b.t then return a.t < b.t end return a.n < b.n end)
         local ZC = A.SelfTale and A.SelfTale.ZoneContinent or {}
@@ -2329,7 +2343,7 @@ function C.Apply(ctx)
                     if #words > 0 and hearth then
                         local party = #(after.ep.party or {}) > 0
                         local isNew = false
-                        for _, f in ipairs(after.ep.firsts or {}) do if f.what == "zone" then isNew = true end end
+                        for _, f in ipairs(after.ep.firsts or {}) do if f.what == "zone" and not (ctx.zonesBefore or {})[Clean(after.ep.zone or "")] then isNew = true end end
                         local tk = {we = party and "we" or "I", We = party and "We" or "I", us = party and "us" or "me", modes = List(words),
                             our = party and "our" or "my", Our = party and "Our" or "My",
                             place = hearth and Place(hearth.place) or "", dest = Place(after.ep.zone), new = isNew and (", new to " .. (party and "us" or "me")) or ""}
@@ -2340,7 +2354,7 @@ function C.Apply(ctx)
                         if hearth and hearth.z and P.roadLegsHearthFrom and Clean(hearth.z) ~= Clean(before.ep.zone or "") then
                             local hep = EpisodeAt(hearth.t, episodes)
                             local firstHere = false
-                            for _, f in ipairs(hep.firsts or {}) do if f.what == "zone" and Clean(f.z or hep.zone or "") == Clean(hearth.z) then firstHere = true end end
+                            for _, f in ipairs(hep.firsts or {}) do if f.what == "zone" and Clean(f.z or hep.zone or "") == Clean(hearth.z) and not (ctx.zonesBefore or {})[Clean(hearth.z)] then firstHere = true end end
                             if firstHere then tk.origin, pool = Place(hearth.z), P.roadLegsHearthFrom end
                         end
                         -- (2026-11-19: the next thing told is back where the hearthstone landed, so the legs
@@ -2351,6 +2365,36 @@ function C.Apply(ctx)
                         if Clean(before.ep.zone or "") == Clean(hearth.place or "") and P.roadLegs then pool = P.roadLegs end
                         local text = pool and Pick("roadLegs", pool, tk, true)
                         if text then last.text, last.cls, last.legs = text, "voyage", true; after.ep.roadTold = true end
+                        -- (2026-11-29: a join after the hearthstone landed and before the road went on is told
+                        -- where it happened, "...took us back to the Undercity, where Marrow joined us. By the
+                        -- zeppelin ...", never "Marrow joined us there" before the road)
+                        if text and hearth and pool == P.roadLegsHearth then
+                            local lastHearth = hearth.t
+                            for _, st_ in ipairs(stretches) do
+                                for _, e in ipairs(st_.events or {}) do
+                                    if e.k == "hearth" and (e.t or 0) > lastHearth and (e.t or 0) <= last.t then lastHearth = e.t end
+                                end
+                            end
+                            for _, w in ipairs(lines) do
+                                if not w.drop and w.cls == "who" and w.t > lastHearth and w.t <= last.t then
+                                    local who = w.text:match("^({n:[^}]+}) joined us there%.$") or w.text:match("^({n:[^}]+}) joined me there%.$")
+                                        or w.text:match("^There, ({n:[^}]+}) joined us%.$") or w.text:match("^There, ({n:[^}]+}) joined me%.$")
+                                        or w.text:match("^({n:[^}]+}) caught up with [mu][es] there%.$")
+                                    local first_, rest_ = last.text:match("^(.-)%. (By .+)$")
+                                    if who and first_ then
+                                        -- (nobody with me when the hearthstone landed: mine, and "joined me")
+                                        local alone = not WithAtDay(DayWindows(stretches), hearth.t + 1)
+                                        if alone then
+                                            first_ = first_:gsub("^Our hearthstones took us back", "My hearthstone took me back"):gsub("^We used our hearthstones to go back", "I used my hearthstone to go back")
+                                                :gsub("^Our hearthstones carried us back", "My hearthstone carried me back")
+                                        end
+                                        last.text = first_ .. ", where " .. who .. " joined " .. (alone and "me" or "us") .. ". " .. rest_
+                                        if alone then last.meta.solo = true end
+                                        w.drop = true
+                                    end
+                                end
+                            end
+                        end
                     end
                 end
                 if not after then last.drop = true
@@ -2459,10 +2503,11 @@ function C.Apply(ctx)
                 local name = plain:match("^(%u[%a']+) caught up") or plain:match("^(%u[%a']+), [^,]+, was with us") or plain:match("^(%u[%a']+) joined")
                     or plain:match("^(%u[%a']+), [^,]+, was with me")
                 local at = name and firstSign[name]
-                -- (round 26: the record's own minute of the joining, the window's start, when it has one)
-                for _, sp in ipairs(name and windows[name] or {}) do
-                    if at and sp[1] <= at and sp[1] > l.t + 300 then at = sp[1] + 120 end
-                end
+                -- (round 26: the record's own minute of the joining, the window's start, when it has one;
+                -- 2026-11-29: the window decides even when the first sign, a death, came hours later)
+                local w0
+                for _, sp in ipairs(name and windows[name] or {}) do if not w0 or sp[1] < w0 then w0 = sp[1] end end
+                if w0 then at = (w0 > l.t + 300) and (w0 + 120) or nil end
                 if at and at > l.t + 300 then
                     -- (only within the same evening's stay: never across a crossing)
                     local ep = EpisodeAt(at, episodes)
@@ -2591,7 +2636,7 @@ function C.Apply(ctx)
             if not inRun[l] and not l.drop and l.ep.kind ~= "dungeon" and l.cls ~= "who" and l.cls ~= "death" and l.cls ~= "close" and l.cls ~= "open" and not PERSONAL[l.kind or ""] then
                 local together = WithAtDay(windows, l.t)
                 local low = Plain(l.text):lower()
-                local personal = low:find("hearthstone") or (l.meta.e and l.meta.e.d == "rezother") or low:find("my first death") or low:find("the first i ever")
+                local personal = low:find("hearthstone") or (l.meta.e and l.meta.e.d == "rezother") or low:find("my first death") or low:find("the first i ever") or low:find(" of my own") or low:find(" my first ")
                     or low:find("not died") or low:find("walked back as a spirit") or low:find("found my body") or low:find("my own feet") or low:find("as a ghost")
                     or low:find("as a spirit") or low:find("my body") or low:find("where i fell")
                 if together and not personal and not l.meta.solo and (l.text:match("^I ") or l.text:match("^[^,%.]+, I ") or l.text:find("%. I ") or l.text:find(", I ")
@@ -2954,11 +2999,27 @@ function C.Apply(ctx)
                             else
                                 -- ("new to me" only for a first visit: "From Thunder Bluff, new to me" came
                                 -- on the third, 2026-11-24)
+                                -- (2026-11-29: "From" the land the hearthstone was cast in, when the head held several;
+                                -- and new only when no earlier chapter told the land, whatever the record's first says)
+                                local told = ctx.zonesBefore or {}
+                                local fromEp, fromZone
+                                for _, st_ in ipairs(stretches) do
+                                    for _, e in ipairs(st_.events or {}) do
+                                        if e.k == "hearth" and (e.t or 0) <= x.t and (e.t or 0) >= first.t then fromEp = EpisodeAt(e.t, episodes); fromZone = e.z end
+                                    end
+                                end
+                                local inHead = false
+                                for _, h in ipairs(head) do if h == fromEp then inHead = true end end
+                                local fromName = (fromZone and Place(fromZone)) or (inHead and fromEp.zone and Place(fromEp.zone)) or headNames[1]
                                 local isNew = false
                                 for _, h in ipairs(head) do
-                                    for _, f in ipairs(h.firsts or {}) do if f.what == "zone" or f.what == "town" then isNew = true end end
+                                    if not inHead or h == fromEp then
+                                        for _, f in ipairs(h.firsts or {}) do
+                                            if (f.what == "zone" or f.what == "town") and not told[Clean(h.zone or "")] and (not fromZone or Clean(f.z or h.zone or "") == Clean(fromZone)) then isNew = true end
+                                        end
+                                    end
                                 end
-                                x.text = "From " .. headNames[1] .. (isNew and (", new to " .. (party and "us" or "me")) or "") .. why .. ", " .. x.text:gsub("^%u", string.lower)
+                                x.text = "From " .. fromName .. (isNew and (", new to " .. (party and "us" or "me")) or "") .. why .. ", " .. x.text:gsub("^%u", string.lower)
                             end
                         end
                     end
@@ -3223,12 +3284,18 @@ function C.Apply(ctx)
             if before and P.left then
                 -- (lane S: two who left at once leave in one sentence)
                 local gone, leftAt = {}, ep.t
-                for name in pairs(windows) do
+                local names_ = {}
+                for name in pairs(windows) do names_[#names_ + 1] = name end
+                table.sort(names_)
+                -- (2026-11-29: at the minute the last of them went, whatever order the names come in)
+                local latest
+                for _, name in ipairs(names_) do
                     if PresentIn(name, before) and not PresentIn(name, ep) and (minutes[name] or 0) >= 1800 and chapterPlain:find(name, 1, true) then
                         gone[#gone + 1] = name
-                        for _, sp in ipairs(windows[name] or {}) do if sp[2] <= ep.t and sp[2] > leftAt - 3600 then leftAt = sp[2] end end
+                        for _, sp in ipairs(windows[name] or {}) do if sp[2] <= ep.t and sp[2] > ep.t - 3600 and (not latest or sp[2] > latest) then latest = sp[2] end end
                     end
                 end
+                leftAt = latest or leftAt
                 -- (lane O8: the leaving is told only before something the chapter tells without them;
                 -- "Marrow fell. Marrow was gone by then." at the end of a day says nothing)
                 if #gone > 0 then
@@ -3248,6 +3315,16 @@ function C.Apply(ctx)
                     local leftEp = EpisodeAt(leftAt, episodes)
                     local atTime = P.leftAtTime and leftEp ~= ep and leftEp.kind ~= "dungeon"
                     local text = atTime and Fill(P.leftAtTime[1], {name = List(names)}) or Pick("left", P.left, {name = List(names), was = #names > 1 and "were" or "was"})
+                    -- (2026-11-29: "left me" when nobody of the list stayed with me)
+                    if text then
+                        local anyone = false
+                        for other, spans in pairs(windows) do
+                            local isGone = false
+                            for _, g in ipairs(gone) do if g == other then isGone = true end end
+                            if not isGone then for _, sp in ipairs(spans) do if sp[1] <= leftAt + 60 and sp[2] >= leftAt then anyone = true end end end
+                        end
+                        if not anyone then text = text:gsub(" left us%.$", " left me."):gsub(" had left us by then%.$", " had left me by then.") end
+                    end
                     if text then added[#added + 1] = {cls = "who", t = leftAt, ep = atTime and leftEp or ep, text = text, major = false, kind = nil, meta = {t = leftAt, compose = "left"}, n = #out + #added + 1, signMoved = atTime or nil} end
                 end
             end
@@ -3401,7 +3478,7 @@ function C.Apply(ctx)
         if l.toClose then return 9 end
         if ep.kind == "journey" and l.cls ~= "open" and l.cls ~= "close" and not (l.cls == "who" and l.t <= ep.t + 300) then return SLOT_WHAT end
         if l.cls == "who" and l.signMoved then return SLOT_WHAT end
-        if l.cls == "who" and ep.kind ~= "deaths" and l.t > ep.t + 10 * 60 and l.t > (firstWhat or math.huge) + 300 then l.cut = true; return SLOT_WHAT end
+        if l.cls == "who" and l.t > ep.t + 10 * 60 and l.t > (firstWhat or math.huge) + 300 then l.cut = true; return SLOT_WHAT end
         if PRIORITY[l.cls] then return PRIORITY[l.cls] end
         if l.cls == "level" or l.cls == "milestone" then return SLOT_WHAT end
         if (l.cls == "voyage" or l.cls == "night") and lastWhat and l.t < lastWhat then return SLOT_WHAT end
@@ -3456,6 +3533,11 @@ function C.Apply(ctx)
                 end
                 if a.slot == 3 then
                     if a.t ~= b.t then return a.t < b.t end
+                end
+                -- (2026-11-29: the land's lore after the sentence that arrives in it)
+                if a.slot == 4 then
+                    local la, lb = (a.kind == "lore") and 1 or 0, (b.kind == "lore") and 1 or 0
+                    if la ~= lb then return la < lb end
                 end
                 if a.slot == 9 then
                     if (a.toClose and 1 or 0) ~= (b.toClose and 1 or 0) then return (a.toClose and 1 or 0) < (b.toClose and 1 or 0) end
@@ -4196,7 +4278,8 @@ function C.Apply(ctx)
                 local named = prev and Plain(prev.text):find(Clean(l.meta.e.d), 1, true)
                 if not named then
                     local inn = A.SelfTale and A.SelfTale.InnName and A.SelfTale.InnName(l.meta.e.d)
-                    l.text = l.text:gsub(" there%.$", (inn and (" at " .. inn) or (" in " .. Place(l.meta.e.d))) .. ".")
+                    local prep = l.text:find(" back there%.$") and " to " or " in "
+                    l.text = l.text:gsub(" there%.$", (inn and (" at " .. inn) or (prep .. Place(l.meta.e.d))) .. ".")
                 end
             end
         end
@@ -4783,7 +4866,7 @@ function C.Apply(ctx)
                 -- where the level came; "by then" is always true)
                 l.text = l.text:gsub("^Level (%a+) came there%.$", "By then I had reached level %1.")
                 -- (round 24, reader Y rule 2: while anyone is grouped, the hearthstones and the roads are ours)
-                if WithAtDay(windows, (l.t or 0)) and not inRun[l] then
+                if WithAtDay(windows, (l.t or 0)) and not inRun[l] and l.kind ~= "first" and not l.meta.solo then
                     l.text = l.text:gsub("^I used my hearthstone, and was back in ", "We used our hearthstones, and were back in ")
                         :gsub("^I used my hearthstone, and was in ", "We used our hearthstones, and were in ")
                         :gsub("^My hearthstone took me ", "Our hearthstones took us "):gsub("^My hearthstone brought me ", "Our hearthstones brought us ")
@@ -4897,16 +4980,17 @@ function C.Apply(ctx)
                 if l.meta and l.meta.compose == "left" and l.signMoved and j > 1 then
                     local prev = p_.lines[j - 1]
                     local nxt = p_.lines[j + 1]
-                    local name = Plain(l.text):match("^(.-) left us%.$")
-                    local raw = l.text:match("^(.-) left us%.$")
+                    local name = Plain(l.text):match("^(.-) left [um][se]%.$")
+                    local raw = l.text:match("^(.-) left [um][se]%.$")
+                    local usMe = l.text:match(" left ([um][se])%.$") or "us"
                     -- (round 26: at the minute it happened; the step after, when it is nearer, opens on it)
                     local prevNear = prev and math.abs((l.t or 0) - (prev.t or 0)) <= 120
                     if name and nxt and not prevNear and not nxt.drop and Plain(nxt.text):match("^We ") and (nxt.t or 0) - (l.t or 0) <= 900 then
-                        nxt.text = "After " .. raw .. " left us, we " .. nxt.text:gsub("^We ", "")
+                        nxt.text = "After " .. raw .. " left, we " .. nxt.text:gsub("^We ", "")
                         l.drop = true
                     elseif prev and name and not prevNear and not prev.drop and prev.text:match("%.$") and (prev.cls == "quest" or prev.cls == "what") then
                         -- (no step near its minute: after the one before it)
-                        prev.text = prev.text:gsub("%.$", "") .. ", and after that " .. raw .. " left us."
+                        prev.text = prev.text:gsub("%.$", "") .. ", and after that " .. raw .. " left " .. usMe .. "."
                         l.drop = true
                     elseif prev and name and prevNear and prev.text:match("%.$") and not prev.drop then
                         prev.text = prev.text:gsub("%.$", "") .. ", and there " .. l.text:gsub("^", ""):gsub("%.$", "") .. "."

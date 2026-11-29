@@ -104,7 +104,7 @@ local ARTICLE = {["Eastern Kingdoms"] = true, ["Arathi Highlands"] = true, ["Eas
     ["Redridge Mountains"] = true, ["Stonetalon Mountains"] = true, ["Swamp of Sorrows"] = true, ["Alterac Mountains"] = true,
     ["Hillsbrad Foothills"] = true, ["Undercity"] = true, ["Valley of Trials"] = true, ["Savage Coast"] = true, ["Echo Isles"] = true,
     ["Molten Core"] = true, ["Scarlet Monastery"] = true, ["Wailing Caverns"] = true, ["Bay of Storms"] = true, ["Ruins of Lordaeron"] = true,
-    ["Riverglades"] = true, ["Darkspear Islands"] = true, ["Barrow Deeps"] = true}
+    ["Riverglades"] = true, ["Darkspear Islands"] = true, ["Barrow Deeps"] = true, ["Deadmines"] = true}
 local function Place(name)
     name = Clean(name)
     local rest = name:match("^The (.+)$")
@@ -522,10 +522,18 @@ function ST.JoinDungeonRuns(stretches, runs)
         if first then
             for a = 2, #(run.attempts or {}) do
                 local at = run.attempts[a]
-                local wipe = run.attempts[a - 1].wipe and true or false
+                -- (2026-11-29: one companion's death is no wipe; "we went back in and tried again" needs mine or two of ours)
+                local prevAt = run.attempts[a - 1]
+                local mine = false
+                for _, d in ipairs(prevAt.deaths or {}) do if d.mine then mine = true end end
+                local wipe = prevAt.wipe and (mine or #(prevAt.deaths or {}) >= 2) or false
                 local known = false
                 for _, e in ipairs(first.events) do
-                    if e.k == "dungeon" and e.d == run.dungeon and e.t == at.entered then known = true; e.retry, e.wipe = true, wipe end
+                    if e.k == "dungeon" and e.d == run.dungeon and e.t == at.entered then
+                        known = true; e.retry, e.wipe = true, wipe
+                        -- (2026-11-29: a try with nothing in it, under three minutes, no kill and no death, says nothing)
+                        if #(at.bosses or {}) == 0 and #(at.deaths or {}) == 0 and (at.left or at.entered) - at.entered < 180 then e.empty = true end
+                    end
                 end
                 if not known then first.events[#first.events + 1] = {k = "dungeon", d = run.dungeon, t = at.entered, r = at.r, retry = true, wipe = wipe} end
             end
@@ -821,7 +829,9 @@ local function TidyMoves(text, h)
                 -- (or the next two sentences take us into it themselves: "From there we went to the
                 -- Wailing Caverns. The Druids ... We went down into the Wailing Caverns.")
                 local after = text:sub(b + 1):match("^%s*([^%.]*%.[^%.]*%.?)") or ""
-                if after:find("into {p:" .. place .. "}", 1, true) or after:find("into the {p:" .. place .. "}", 1, true) then last = place end
+                if after:find("into {p:" .. place .. "}", 1, true) or after:find("into the {p:" .. place .. "}", 1, true)
+                    or after:find("made for {p:" .. place .. "}", 1, true) or after:find("made for the {p:" .. place .. "}", 1, true)
+                    or after:find("back in {p:" .. place .. "}", 1, true) or after:find("back in the {p:" .. place .. "}", 1, true) then last = place end
                 if last and last == place then
                     text = text:sub(1, a - 1) .. text:sub(b + 1):gsub("^ +", "")
                     dropped = true
@@ -878,6 +888,22 @@ local function TidyMoves(text, h)
             if para:find("into {p:" .. place .. "}", 1, true) or para:find("into the {p:" .. place .. "}", 1, true) then
                 text = text:sub(1, a - 1) .. text:sub(b + 1):gsub("^ +", "")
                 from = a
+            else
+                from = b + 1
+            end
+        end
+    end
+    -- (2026-11-29: "We left Mulgore for the Hillsbrad Foothills" with no Mulgore told before is a teleport:
+    -- "We went on to the Hillsbrad Foothills.")
+    do
+        local from = 1
+        while true do
+            local a, b, who, place, to = text:find("(%u%a+) left t?h?e? ?{p:([^}]+)} for (t?h?e? ?{p:[^}]+})%.", from)
+            if not a then break end
+            if (who == "We" or who == "I") and (a == 1 or text:sub(a - 1, a - 1):match("%s")) and not text:sub(1, a - 1):find("{p:" .. place .. "}", 1, true) then
+                local said = who .. " went on to " .. to .. "."
+                text = text:sub(1, a - 1) .. said .. text:sub(b + 1)
+                from = a + #said
             else
                 from = b + 1
             end
@@ -1183,6 +1209,9 @@ function ST.Tell(person, days, brief, retell, capture)
     end
     for index = startAt, #days do
         local day = days[index]
+        -- (the lands the book told before this day: the composer's "new to me" asks them, 2026-11-29)
+        history.zonesBefore = {}
+        for z, n in pairs(history.zones or {}) do history.zonesBefore[z] = n end
         -- (between days, a telling in the background may pause for the next frame: JournalTellCache.lua)
         if A.TellStep then A.TellStep() end
         local f = Facts(day)
@@ -1860,6 +1889,11 @@ function ST.Tell(person, days, brief, retell, capture)
             return E.WithoutUnkilledClaims(text, function(name)
                 return DR.bosses[name] or history.bosses[name] or (DR.dayKills and DR.dayKills[name]) or false
             end)
+        end
+        -- (2026-11-29: did I die in this run? a run I died in is never "well within our strength")
+        function DR.DiedIn(run)
+            for _, d in ipairs(run and run.deaths or {}) do if d.mine then return true end end
+            return false
         end
         -- The run's second try as a beat: which try, and "went better" when nobody fell after it.
         function DR.BackDownPool(e, s, st, together)
@@ -3998,7 +4032,7 @@ function ST.Tell(person, days, brief, retell, capture)
                             end
                         end
                     end
-                    if pendingTally then Say(pendingTally, false, "deathRun"); pendingTally = nil end
+                    if pendingTally then Mark(); Say(pendingTally, false, "deathRun"); pendingTally = nil end
                     Title(45, teller:Pick("tDeath", W.titles.death))
                 end
                 for _, e in ipairs(s.events) do if e.k == "death" and e.told then e.counted = true end end
@@ -4101,7 +4135,7 @@ function ST.Tell(person, days, brief, retell, capture)
                     if e.d == "mount" and e.n and W.mountFirstKind and W.mountFirstKind[e.n] then pool = W.mountFirstKind[e.n] end
                     if e.d == "epicmount" and e.n and W.epicMountKind and W.epicMountKind[e.n] then pool = W.epicMountKind[e.n] end
                     -- (milestones lane, 2026-11-06: the moment's own tokens, and the pool that fits what the record holds)
-                    mt.zoneD = Place(s.zone or "")
+                    mt.zoneD = Place(((e.d == "mount" or e.d == "epicmount") and e.z) or s.zone or "")
                     if e.d == "epicmount" and e.price then pool = W.epicMountPrice; mt.kind = e.n or "mount" end
                     if e.d == "gold" and W.gold and W.gold[tonumber(e.c)] then pool = W.gold[tonumber(e.c)] end
                     if e.d == "worldboss" then
@@ -4553,7 +4587,9 @@ function ST.Tell(person, days, brief, retell, capture)
                     elseif (e.k == "town" or e.k == "rest") and e.d and Town(e.d) and not st["town:" .. e.d] then
                         TownLine(e, s, st)
                         if quiet then GatherLine() end
-                    elseif e.k == "rest" and not (e.d and st["town:" .. e.d]) then
+                    elseif e.k == "rest" and not (e.d and st["town:" .. e.d])
+                        -- (2026-11-29: a rest inside the dungeon we are in, "Scarlet Monastery", is no inn: not told)
+                        and not (e.d and ((s.run and Clean(e.d) == Clean(s.run.dungeon or "")) or (L and L.Dungeon and L.Dungeon(Clean(e.d))))) then
                         -- (a rest in a town already told is left to the town's line)
                         local inn = e.d and InnName(e.d)
                         if not restSaid[e.d or "?"] then
@@ -4575,7 +4611,8 @@ function ST.Tell(person, days, brief, retell, capture)
                             st.restAfter = st.restAfter or {}
                             table.insert(st.restAfter, fire)
                         end
-                    elseif e.k == "cave" and e.d then
+                    elseif e.k == "cave" and e.d and not s.run then
+                        -- (2026-11-29: a cave inside a dungeon run, "Sunken Hollow" in the Drowned City, is the run)
                         st.cave = Place(e.d)
                         -- (a death or a close call down there is told with it)
                         local inCave
@@ -4605,7 +4642,7 @@ function ST.Tell(person, days, brief, retell, capture)
                         -- again; a walk out and back with nobody dead says nothing)
                         FlushKills()
                         -- (two wipes told as one passage take one "back down", not two in a row)
-                        if e.wipe ~= false and not (plan.metas[#out] and plan.metas[#out].retry)
+                        if e.wipe ~= false and not e.empty and not (plan.metas[#out] and plan.metas[#out].retry)
                             and not (st.wipeToldAt and (e.t or 0) - st.wipeToldAt <= 900) then
                             plan.meta = {retry = true}
                             Say(teller:Say("dungeonBackDown", DR.BackDownPool(e, s, st, together), st), true)
@@ -4638,6 +4675,11 @@ function ST.Tell(person, days, brief, retell, capture)
                         -- third, not "a second time"; a first sparse visit still keeps the place's introduction)
                         history.dungeonDays = history.dungeonDays or {}
                         local visits = math.max(history.dungeonVisits[e.d] or 0, (history.dungeonVisits[e.d] or 0) >= 1 and ((history.dungeonDays[e.d] or {n = 0}).n - (((history.dungeonDays[e.d] or {}).day == index) and 1 or 0)) or 0)
+                        -- (2026-11-29: a run into it told earlier this evening, kills or none, counts: never "a
+                        -- second time" twice in one chapter)
+                        if (history.dungeonToday or {}).day ~= index then history.dungeonToday = {day = index} end
+                        visits = visits + (history.dungeonToday[e.d] or 0)
+                        history.dungeonToday[e.d] = (history.dungeonToday[e.d] or 0) + 1
                         if not fled and (history.dungeonDays[e.d] or {}).day ~= index then
                             history.dungeonDays[e.d] = {n = ((history.dungeonDays[e.d] or {}).n or 0) + 1, day = index}
                         end
@@ -4706,7 +4748,8 @@ function ST.Tell(person, days, brief, retell, capture)
                             e.introduced = nil
                             if st.joinedDungeon then st.joinedDungeon = nil; Say(teller:Say("joinedPlain", W.joinedPlain, st), true) end
                         else
-                            local pool = W.dungeon[danger == "revisit" and "easy" or danger] or W.dungeon.fair
+                            -- (2026-11-29: a run I died in is never told as "well within our strength")
+                            local pool = W.dungeon[(danger == "revisit" or danger == "easy") and (DR.DiedIn(s.run) and "fair" or "easy") or danger] or W.dungeon.fair
                             if (danger == "fair" or danger == "revisit") and UNDERGROUND[e.d] and W.dungeonDown and teller.rng() < 0.5 then pool = W.dungeonDown end
                             -- (a return is never told with the first-visit line: the second run says so, the
                             -- third and after count themselves or call the place familiar, by turns)
@@ -4806,6 +4849,7 @@ function ST.Tell(person, days, brief, retell, capture)
                                 local diff = st.sentQuest.level - s.run.playerLevel
                                 if diff >= 3 then
                                     st.n = Words(diff)
+                                    st.me = together and "us" or "me"
                                     Say(teller:Say("runOddsAbove", W.runOdds.above, st), false, "lore")
                                 elseif diff <= -5 and W.runOdds.below then
                                     Say(teller:Say("runOddsBelow", W.runOdds.below, st), false, "lore")
@@ -5662,6 +5706,14 @@ function ST.Tell(person, days, brief, retell, capture)
                     for mark, lines in pairs(W.deathTally or {}) do
                         if history.deaths >= mark and history.deaths - deathsHere < mark and not history.tallySaid["x" .. mark] then
                             history.tallySaid["x" .. mark] = true
+                            -- (2026-11-29: at the minute of the death it counts, never before it)
+                            do
+                                local when = {}
+                                for _, x in ipairs(s.events) do if x.k == "death" and x.t then when[#when + 1] = x.t end end
+                                table.sort(when)
+                                local nth = when[mark - (history.deaths - deathsHere)] or when[#when]
+                                if nth then plan.meta = {t = nth + 1} end
+                            end
                             Say(teller:Say("deathTally", lines, st), false, "first")
                         end
                     end
@@ -6104,7 +6156,7 @@ function ST.Tell(person, days, brief, retell, capture)
             if not (A.SelfCompose and A.SelfCompose.Apply) or (A.BookVariant and A.BookVariant("compose") == "off") then return end
             plan.composed = A.SelfCompose.Apply({day = day, stretches = stretches, out = out, majors = majors, kinds = kinds, times = times,
                 scenes = scenes, metas = plan.metas, dayPlan = dayPlan, teller = teller, W = W, Place = Place, person = person,
-                history = history, index = index, brief = brief, dayDone = DayDone(index),
+                history = history, index = index, brief = brief, dayDone = DayDone(index), zonesBefore = history.zonesBefore,
                 -- (for the selection of the work, JournalSelfPlan's Sel through the composer: lane U)
                 race = race, class = person.class, titleWords = TITLE_WORDS, Companion = Companion,
                 level = stretches[#stretches] and stretches[#stretches].level or person.level,
