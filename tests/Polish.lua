@@ -107,4 +107,12 @@ same(P.Apply("From the {p:Wetlands} our hearthstones brought us home, little mor
     "From the {p:Wetlands} our hearthstones brought us home, little more than an hour after we had set out.\n\nNext came the {p:Hillsbrad Foothills}.", "hearth twice")
 same(P.Apply("I mined seven veins. Then we were back out in the {p:Barrens}. {n:Marrow} was gone by then. We came back out into the {p:Barrens}. We flew to {p:Thunder Bluff}."),
     "I mined seven veins before we were back out in the {p:Barrens}. {n:Marrow} was gone by then. We flew to {p:Thunder Bluff}.", "exit twice")
+-- Round 2 (2026-11-29): a rare beast joins the sentence before it; a move never takes the work on ", and";
+-- a marked name after "kept" is no place.
+same(P.Apply("We carried it to {p:Powderfuse Port}, where Argo said he had seen the thing himself. We crossed paths with {p:Gul'gash}, a rare beast."),
+    "We carried it to {p:Powderfuse Port}, where Argo said he had seen the thing himself, and we crossed paths with {p:Gul'gash}, a rare beast.", "rare beast joins")
+same(P.Apply("We spent a good while at work there. We went on to the {p:Undercity}. A horse of my own came when I called."),
+    "We spent a good while at work there. We went on to the {p:Undercity}. A horse of my own came when I called.", "a move stays its own sentence")
+same(P.Apply("For once the {p:Wailing Caverns} kept {p:Mutanus} from us. In the {p:Wailing Caverns}, Nalpak kept watch over the caverns."),
+    "For once the {p:Wailing Caverns} kept {p:Mutanus} from us. Nalpak kept watch over the caverns.", "a foe named is no place")
 print("Polish: " .. checks .. " checks passed")

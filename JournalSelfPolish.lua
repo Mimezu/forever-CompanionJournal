@@ -318,9 +318,23 @@ function P.BareErrand(sentence, nextSentence)
 end
 
 -- (the last place said, not counting the foes, who are marked as names too)
+-- (a marked name counts as where we are only after a word that puts us there: "in", "to", "into",
+-- "from", "the", "left"...; "kept {p:Mutanus} from us" names a foe, not a place)
+local LOCATIVE = {"in", "at", "to", "into", "from", "of", "through", "for", "near", "by", "toward", "towards", "the", "left", "reached", "came", "entered", "across", "on", "under", "down", "up", "beyond", "past", "around"}
+local function Locative(sentence, at)
+    if at == 1 then return true end
+    local before = sentence:sub(1, at - 1)
+    local word = before:match("(%a+) $")
+    if not word then return before:match("[,;] $") ~= nil end
+    word = word:lower()
+    for _, w in ipairs(LOCATIVE) do if w == word then return true end end
+    return false
+end
 local function LastPlaceOf(sentence, foes)
     local last
-    for p, after in sentence:gmatch("{p:([^}]+)}(%p?)") do if not foes[p] and after ~= "'" then last = p end end
+    for at, p, after in sentence:gmatch("(){p:([^}]+)}(%p?)") do
+        if not foes[p] and after ~= "'" and Locative(sentence, at) then last = p end
+    end
     return last
 end
 
@@ -462,6 +476,19 @@ function P.KilledThenFell(a, b)
     return nil
 end
 
+-- 15. A rare beast seen, a sentence of six words, joins the plain sentence before it: "...and we
+-- crossed paths with Gul'gash, a rare beast."
+local RARE = {"^[IW]e? crossed paths with .-, a rare beast%.$", "^[IW]e? came on .-, which few people ever see%.$", "^[IW]e? saw .-, and few people have%.$"}
+function P.RareJoin(a, b)
+    if not b or not Any(b, RARE) then return nil end
+    if not a:match("^[IW]e? %a+ ") or Words(a) > 18 or Deathly(a) or Quoted(a) or a:find(" and ", 1, true) then return nil end
+    -- (one clause of its own at most: "..., where Argo said he had seen the thing himself, and we crossed paths...")
+    local _, commas = a:gsub(",", "")
+    if commas > 1 then return nil end
+    if Any(Plain(a):lower(), {"hearthstone", "flew", "zeppelin", "went on to", "left .* for", "joined", "caught up"}) then return nil end
+    return a:gsub("%.$", "") .. ", and " .. Lower1(b)
+end
+
 -- 13. "We went on to Hammerfall. The defense of Hammerfall had been waiting a week." -> one sentence.
 function P.WaitingThere(a, b)
     local place = a:match("^We went on to ({p:[^}]+})%.$") or a:match("^I went on to ({p:[^}]+})%.$") or a:match("^From there we went to ({p:[^}]+})%.$")
@@ -531,16 +558,31 @@ local function Join(a, b)
     local sa, sb = Subject(a), Subject(b)
     if (sb == "We" or sb == "I") and sa == sb then rest = b:gsub("^%a+ ", "") -- the same subject once
     else rest = Lower1(b) end
+    -- (a place both halves name, braced or plain, is "there" the second time: "I made spears from the
+    -- woodpiles of Turner's Logging Camp, and took the lumberjacks' axes there")
+    for name in Plain(a):gmatch("%u[%w']+[%u%w' ]*%u[%w']+") do
+        if #name >= 8 then
+            for _, prep in ipairs({"from", "at", "in", "to"}) do
+                for _, form in ipairs({"{p:" .. name .. "}", name}) do
+                    local x, y = rest:find(" " .. prep .. " " .. form, 1, true)
+                    if x and (y == #rest or rest:sub(y + 1, y + 1):match("[%.,]")) then rest = rest:sub(1, x) .. "there" .. rest:sub(y + 1) end
+                end
+            end
+        end
+    end
     local comma = (Words(a) < 6 and Words(b) < 6 and sa == sb) and " and " or ", and "
     return a:gsub("%.$", "") .. comma .. rest
 end
-local function MayJoin(a, b)
+local function MayJoin(a, b, most)
     if not a or not b or a == "" or b == "" then return false end
     if not Joinable(a) or not Joinable(b) then return false end
     local sb = Subject(b)
     if sb ~= "We" and sb ~= "I" then return false end
     if b:find("^I had ") or b:find("^We had ") then return false end
-    if Words(a) + Words(b) > 18 then return false end
+    if Words(a) + Words(b) > (most or 18) then return false end
+    -- (a move is its own sentence: the hearthstone, a flight, the road on never take the work after them)
+    local MOVES = {"hearthstone", "flew to", "zeppelin", "went on to", "^[iw]e? left .* for ", "took the boat", "took the ship", "a flight took", "carried [mu][es] ", "^from there", "went back to", "came to the", "came into"}
+    if Any(Plain(a):lower(), MOVES) or Any(Plain(b):lower(), MOVES) then return false end
     -- (a level line has its own joins in the teller; a feeling or a first stands alone)
     if Any(Plain(a):lower(), {"level %d", "level %a+%.$", "first time", "had never", "new to me", "swam", "swim"}) or Any(Plain(b):lower(), {"level %d", "level %a+%.$", "first time", "had never", "new to me", "swam", "swim"}) then return false end
     -- (an opening on the hour or the day stays its own sentence)
@@ -567,11 +609,12 @@ function P.Rhythm(out)
             out[i] = Join(out[i], out[i + 1]); table.remove(out, i + 1)
         else i = i + 1 end
     end
-    -- three opening on the same word: the second and third join when they may
+    -- three opening on the same word: the second and third join when they may (a little longer than
+    -- the short joins, up to twenty words)
     i = 1
     while i <= #out - 2 do
         local w = Subject(out[i])
-        if w and (w == "I" or w == "We") and Subject(out[i + 1]) == w and Subject(out[i + 2]) == w and MayJoin(out[i + 1], out[i + 2]) then
+        if w and (w == "I" or w == "We") and Subject(out[i + 1]) == w and Subject(out[i + 2]) == w and MayJoin(out[i + 1], out[i + 2], 20) then
             out[i + 1] = Join(out[i + 1], out[i + 2]); table.remove(out, i + 2)
         end
         i = i + 1
@@ -682,7 +725,8 @@ function P.Apply(text, names)
             -- (two neighbours that are one sentence: the join and the leaving, the leaving and the
             -- road on, the move and the work waiting there, the pastime and the way out)
             local pair = s[i + 1] and (P.JoinThenLeave(sentence, s[i + 1]) or P.LeftThenOn(sentence, s[i + 1])
-                or P.WaitingThere(sentence, s[i + 1]) or P.PastimeBeforeExit(sentence, s[i + 1]) or P.KilledThenFell(sentence, s[i + 1]))
+                or P.WaitingThere(sentence, s[i + 1]) or P.PastimeBeforeExit(sentence, s[i + 1]) or P.KilledThenFell(sentence, s[i + 1])
+                or P.RareJoin(sentence, s[i + 1]))
             if pair then sentence = pair; i = i + 1; nextSentence = s[i + 1] or (all[pi + 1] and all[pi + 1][1]) end
             sentence = P.Alone(sentence, s[i + 1], s[i + 2]) or sentence
             sentence = P.BareErrand(sentence, nextSentence)

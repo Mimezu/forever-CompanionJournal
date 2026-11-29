@@ -537,6 +537,21 @@ function ST.JoinDungeonRuns(stretches, runs)
                 end
                 if not known then first.events[#first.events + 1] = {k = "dungeon", d = run.dungeon, t = at.entered, r = at.r, retry = true, wipe = wipe} end
             end
+            -- (2026-11-29 round 2: a boss killed twice in one run, a reset or a respawn, is told once: the
+            -- record keeps both kills, the run keeps the first)
+            do
+                local seen, events, bosses = {}, {}, {}
+                for _, e in ipairs(first.events) do
+                    if e.k == "boss" and e.d then
+                        if not seen[e.d] then seen[e.d] = true; events[#events + 1] = e end
+                    else events[#events + 1] = e end
+                end
+                local seenB = {}
+                for _, b in ipairs(first.bosses) do
+                    if not (b.name and seenB[b.name]) then if b.name then seenB[b.name] = true end; bosses[#bosses + 1] = b end
+                end
+                first.events, first.bosses = events, bosses
+            end
             table.sort(first.events, function(a, b) return (a.t or 0) < (b.t or 0) end)
             first.run = run
         end
@@ -4329,7 +4344,7 @@ function ST.Tell(person, days, brief, retell, capture)
                         if madeHere then st.afterCraft = st.afterCraft or {}; table.insert(st.afterCraft, sale)
                         else Say(sale, true, "first") end
                         Title(34, teller:Pick("tAuction", W.titles.auction))
-                    elseif e.k == "swim" and e.d and W.swim and not st.swum then
+                    elseif e.k == "swim" and e.d and W.swim and not st.swum and not s.run then
                         st.swum = true
                         local swimPool = W.swim
                         local nearly

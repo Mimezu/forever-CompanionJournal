@@ -498,8 +498,9 @@ local function Select(ctx, lines, inRun, episodes, D)
                 for _, line in ipairs(u.items or {}) do line.keep = true end
                 return
             end
-            -- (a scene told short: its act as one sentence, the scene's first line)
-            if not u.short then return end
+            -- (a scene told short: its act as one sentence, the scene's first line; 2026-11-29 round 2:
+            -- never a bare title of five words, "I found Theldurin the Lost": whole or not at all)
+            if not u.short or Words(u.short) < 7 then return end
             u.mode = "short"
             for i, line in ipairs(u.items or {}) do
                 if i == 1 then line.keep, line.text, line.plain, line.short = true, u.short, Plain(u.short), true else line.keep = false end
@@ -3523,6 +3524,28 @@ function C.Apply(ctx)
                 passage.t = mine[math.max(1, math.ceil(#mine / 2))]
             end
             for _, l in ipairs(kept) do l.slot = Slot(l, ep, firstWhat, lastWhat, passage) end
+            -- (2026-11-29 round 2: when the arrival in the land is told inside a quest's own words, "landed
+            -- in the Riverglades", the land's lore follows that sentence instead of leading the paragraph)
+            do
+                local zone = Clean(ep.zone or "")
+                local arrivedBy
+                for _, l in ipairs(kept) do
+                    if l.cls == "quest" and zone ~= "" and Plain(l.text):find(zone, 1, true) and Any(Plain(l.text):lower(), {"landed in", "landed at", "came ashore", "came to ", "came into", "crossed into", "reached "}) then
+                        if not arrivedBy or l.t < arrivedBy.t then arrivedBy = l end
+                    end
+                end
+                if arrivedBy then
+                    local toldBefore = false
+                    for _, l in ipairs(kept) do
+                        if l ~= arrivedBy and (l.cls == "arrive" or l.cls == "open" or (l.cls == "place" and l.kind == "first")) and Plain(l.text):find(zone, 1, true) then toldBefore = true end
+                    end
+                    if not toldBefore then
+                        for _, l in ipairs(kept) do
+                            if l.kind == "lore" and l.slot == PRIORITY.place then l.slot, l.t = SLOT_WHAT, arrivedBy.t + 1 end
+                        end
+                    end
+                end
+            end
             Sorted(kept, function(a, b)
                 if a.slot ~= b.slot then return a.slot < b.slot end
                 if a.slot == SLOT_WHAT or a.slot == 8 then
@@ -4818,10 +4841,10 @@ function C.Apply(ctx)
                             if not found then missing = missing + 1 end
                         end
                         for w in body_:lower():gmatch("%a+") do
-                            if #w >= 5 and not STOP[w] then words = words + 1; if not text_:find(w, 1, true) then missing = missing + 1 end end
+                            if #w >= 4 and not STOP[w] then words = words + 1; if not text_:find(w, 1, true) then missing = missing + 1 end end
                         end
-                        -- (a step that already hands something over is closed)
-                        local handed = Any(text_, {"brought", "carried", " took ", "handed", " gave ", "delivered"})
+                        -- (a step that already hands something over is closed; 2026-11-29: served, fed, poured too)
+                        local handed = Any(text_, {"brought", "carried", " took ", "handed", " gave ", "delivered", "served", " fed ", "poured", "set down", " laid ", "returned"})
                         -- (2026-11-20: a step whose setup holds half the act already, or "took up" a task, is
                         -- closed: "If the lost envoys of the Earthen Ring were found ..." needs no "I took up
                         -- the search for the missing envoys of the Earthen Ring.")

@@ -316,7 +316,8 @@ function Sel.Budget(sel)
     local function Forms(u)
         if u.kind == "fixed" then return {"full"} end
         -- (a scene of weight is told whole or not at all)
-        if u.kind == "scene" then return {"full", (u.short and u.imp <= 3) and "short" or nil} end
+        -- (2026-11-29 round 2: a scene whose act is a bare title, "I found Theldurin the Lost", is told whole or not at all)
+        if u.kind == "scene" then return {"full", (u.short and u.imp <= 3 and WordCount(u.short) >= 7) and "short" or nil} end
         local forms = {}
         if Sel.Account(sel, u) then forms[#forms + 1] = "full" end
         if u.alt and not u.turned then forms[#forms + 1] = "alt" end
@@ -506,9 +507,13 @@ function Sel.Introduce(sel, Set, Cost)
         local first, user
         for _, u in ipairs(order) do
             local fullest = (u.kind == "act" and Sel.Account(sel, u)) or u.plain
-            if not first and (fullest:find(name, 1, true) or u.plain:find(name, 1, true)) then first = u end
+            -- (2026-11-29 round 2: an errand with no account of its own still names its giver, "For Kreza
+            -- Darkthorn I took the lumberjacks' axes", when a later line speaks of her)
+            local giverHas = u.kind == "act" and not Sel.Account(sel, u) and u.giver and Plain(tostring(u.giver)):find(name, 1, true)
+            if not first and (fullest:find(name, 1, true) or u.plain:find(name, 1, true) or giverHas) then first = u; first.byGiver = giverHas and true or nil end
             if first and u ~= first and not user and u.mode and Told(u):find(name, 1, true) then user = u end
         end
+        if first and user and first.byGiver and first.mode == "act" and not first.callback then first.needGiver = true end
         local bare = first and ((first.kind == "scene" and first.mode == "short") or (first.kind == "act" and first.mode == "act"))
         local near = first and user and ((first.own and first.own == user.own) or sel.Shares(first, user) or sel.Shares(user, first))
         if first and user and not first.callback and first.kind ~= "fixed" and (bare or (not first.mode and user.must and near)
@@ -865,7 +870,7 @@ function Sel.Work(sel, it, opening, lastText)
             else open = nil end
         else
             local joined = b and QD.JoinActs({a.text, b.text}) or a.text
-            local who = not a.u.side and a.giver and (not b or b.giver == a.giver) and Plain(a.giver) or nil
+            local who = (not a.u.side or a.u.needGiver) and a.giver and (not b or b.giver == a.giver) and Plain(a.giver) or nil
             if who then
                 local short = (sel.persons and sel.persons[who]) or who:match("(%S+)$") or who
                 if joined:find(short, 1, true) or (lastText and lastText:find(short, 1, true)) then who = nil end
