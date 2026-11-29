@@ -996,6 +996,13 @@ PB.shared = {
     rareBeast = {
         "{pair} came across {what}, a beast most people only hear of.",
         "{what} crossed {our} path in {zoneD}, and not many people ever see it.",
+        "{pair} came across {what}, one few travellers ever meet.",
+    },
+    -- (the later rare ones of a book, met plainly: the wonder was said once, 2026-11-29)
+    rareBeastAgain = {
+        "{pair} came across {what}.",
+        "{what} crossed {our} path in {zoneD}.",
+        "In {zoneD}, {pair} came across {what}.",
     },
     swim = {
         "{pair} swam across {place} rather than walk around it.",
@@ -1376,7 +1383,7 @@ PB.infamous["Bhag'thera"] = {"She had long eluded Nesingwary's whole party, and 
 
 -- PB.killTwo  ({we} {bosses}). DELETE "{bosses} were dealt with in turn." (a clerk's phrase, flagged in
 -- CRITIQUE6 and still ending Elisabeth I, telling 3).
-PB.killTwo = {"{we} killed {bosses}.", "{bosses} both fell.", "{bosses} fell, one after the other.", "{we} killed {bosses}, one after the other."}
+PB.killTwo = {"{we} killed {bosses}.", "{bosses} both fell.", "{bosses} fell, one after the other.", "{we} killed {bosses} in turn."}
 
 -- Origin is deliberate backstory; the next captured scene may be much later.
 PB.knownBeginning = {
@@ -1720,7 +1727,7 @@ do
     we.reunionBond = {"After {gap}, {bondWord} was at my side again.", "{gap} had passed before {name} and I set out."}
     you.reunionBond = {"After {gap}, {bondWord} was back at {my} side.", "{gap} had passed. Then {name}, {bondWord}, was back in {my} party."}
     we.openPlace = {"{name} and I went out into {zoneD} that {part}.", "That {part} took {name} and me to {zoneD}."}
-    you.openPlace = {"That {part} {my} party went into {zoneD}.", "The {part} found {me} and {name} in {zoneD}."}
+    you.openPlace = {"That {part} {my} party went out into {zoneD}.", "The {part} found {me} and {name} in {zoneD}."}
     -- After a week or more apart (PB.absence; the keys are absence + bucket + shape).
     we.absenceshortsame = {"{since} later, {name} and I were back in {zoneD}.", "{name} and I were in {zoneD} again {since} on."}
     you.absenceshortsame = {"{since} later, {name} was back in {my} party, in {zoneD} as before.", "{since} on, {pairNamed} were back in {zoneD}."}
@@ -2098,7 +2105,11 @@ PB.wipeAgainAlone = {
     "{killer} got {me} a {nth} time, and {we} went back down once more.",
 }
 -- Their death on the way to a boss, with nothing of yours beside it: told with the boss it came before.
-PB.theyDieBefore = {"{name} died before {boss} fell.", "{name} fell first, and then {boss} went down."}
+PB.theyDieBefore = {"{name} died before {boss} fell.", "{name} fell first, and then {boss} went down.", "{name} went down on the way to {boss}."}
+-- Two such falls in a row, one sentence ({bossA} the first boss, {bossB} the second; 2026-11-29).
+PB.theyDieBeforeAgain = {"{name} died before {bossA} fell, and again before {bossB}.", "{name} fell on the way to {bossA}, and again before {bossB} went down."}
+-- The companion's fall to a boss and yours to the same one, in that order, as one sentence (2026-11-29).
+PB.bothDieBoss = {"{boss} cut {name} down, then {me}.", "{boss} killed {name}, and then {me}.", "{boss} took {name} down first, and {me} after."}
 -- A boss that killed the companion before it fell: a sentence after the roll that holds it, never
 -- the death and the kill as two lines.
 PB.theyDieBossInRoll = {"{boss} took {name} down before falling.", "{name} fell to {boss} first, and {bossShort} went down after."}
@@ -2215,6 +2226,8 @@ PB.closeCalledFar = {"{name} called it a night in {place} {clock}.", "{name} wen
 -- (the land of the first day); "every one" only when no day between was missed.
 PB.lookBackEvery = {"It had been {count} evenings since {we} first set out together in {first}, and {we} had not missed one of them."}
 PB.lookBackClose = {"It had been {count} evenings together since {first}."}
+-- (2026-11-29) The same look back for two who began the world together: no "since Deathknell".
+PB.lookBackTogether = {"That made {count} evenings out together.", "It had been {count} evenings together by then."}
 PB.lookBackFriend = {"That made {count} evenings with {name} since {first}."}
 -- Round 11: the bond shown through what the two did, from her record. Levels: she was ahead,
 -- she caught up, she ended the night ahead. A run: the parts each had (the record's roles).
@@ -2241,19 +2254,22 @@ PB.firstFlightFriend = {"{I} took {my} first flight out of {zoneD}, with {name} 
 -- Round 17: a close bond's road and run when others were in the party: the two named, the party
 -- honest ("Dahlia and I and the others"), never "Dahlia and I" standing for five.
 PB.roadOutParty = {"With the rest of the party, {pairNamed} set off walking from {from} into {lands}{roadNote}."}
-PB.roadOnParty = {"With the rest of the party, {pairNamed} kept walking into {lands}{roadNote}."}
+PB.roadOnParty = {"With the rest of the party, {pairNamed} kept walking into {lands}{roadNote}.", "{pairNamed} went on with the party into {lands}{roadNote}."}
 PB.roadOutHardParty = {"With the rest of the party, {pairNamed} set out on foot from {from} into {lands}{roadNote}."}
 PB.roadOnHardParty = {"With the rest of the party, {pairNamed} went on on foot into {lands}{roadNote}."}
 PB.roadByCraftParty = {"With the rest of the party, {pairNamed} rode the {craft} to {from}, then walked on into {lands}{roadNote}."}
 PB.roadBackParty = {"At {far} the party turned for home and went back {backWay}."}
 PB.roadBackHardParty = {"At {far} the party gave ground and fell back {backWay}."}
-PB.killRollGoalMidParty = {"With the others, {name} and I cut through {before} to {lordText}, whom {we} had come down for, and then {after}."}
-PB.killRollGoalLastParty = {"With the others, {name} and I cut through {before}, and last of all {lordText}, whom {we} had come down for."}
+PB.killRollGoalMidParty = {"With the others, {pairNamed} cut through {before} to {lordText}, whom {we} had come down for, and then {after}."}
+PB.killRollGoalLastParty = {"With the others, {pairNamed} cut through {before}, and last of all {lordText}, whom {we} had come down for."}
 -- One already in the group before the companion joined: never "joined" (round 17).
 PB.alsoThereBefore = {"{others} was already with {me}.", "{others} was already at {my} side."}
 -- (round 26) One who joined the two later in the outing, told at the minute he joined: never "was
 -- along as well", which puts him beside what came before.
 PB.alsoThereJoined = {"{others} joined {pairObj}.", "{others} caught up with {pairObj}.", "{others} found {pairObj} and joined the party."}
+-- (2026-11-29) The friend's line when it would open the chapter: it names the two and the hour instead
+-- of pointing back ("was there too") at nothing.
+PB.alsoThereOpen = {"{others} went with {pairFullObj} that {part}.", "{others} was with {pairFullObj} that {part}.", "That {part} {others} made a third with {pairFullObj}."}
 -- The road and the run told from a close bond: the two side by side.
 PB.roadOutBond = {"From {from}, {pairNamed} set off on foot side by side through {lands}{roadNote}.", "{pairNamed} left {from} on foot together, through {lands}{roadNote}."}
 PB.roadOnBond = {"From there {pairNamed} walked on together through {lands}{roadNote}.", "Side by side, {pairNamed} went on foot through {lands}{roadNote}."}
@@ -2261,8 +2277,8 @@ PB.roadOutHardBond = {"From {from}, {pairNamed} pushed on foot side by side into
 PB.roadOnHardBond = {"From there {pairNamed} fought on together, on foot, through {lands}{roadNote}.", "Side by side, {pairNamed} pushed on foot through {lands}{roadNote}."}
 PB.roadBackBond = {"From {far} the two of {us} made for home again, {backWay}.", "At {far} {we} started home together, {backWay}."}
 PB.roadBackHardBond = {"{far} was as far as {we} could go together, and {we} fell back {backWay}.", "At {far} {we} gave ground together and fell back {backWay}."}
-PB.killRollGoalMidBond = {"{name} and I cut through {before} to {lordText}, whom {we} had come down for, and then {after}."}
-PB.killRollGoalLastBond = {"{name} and I cut through {before}, and last of all {lordText}, whom {we} had come down for."}
+PB.killRollGoalMidBond = {"{pairNamed} cut through {before} to {lordText}, whom {we} had come down for, and then {after}."}
+PB.killRollGoalLastBond = {"{pairNamed} cut through {before}, and last of all {lordText}, whom {we} had come down for."}
 -- Several falls in one stretch, told once on the one that mattered (round 10).
 PB.fallMore = {", and it was not the last fall there", ", and not for the last time there"}
 -- The first day of two who began the world together (both at level one or two in the record).
@@ -2324,10 +2340,14 @@ PB.companyAlong = {
     "For a while in {place}, {company} travelled with {us}.",
     "{Company} went with {us} for a while in {place}.",
     "{Company} travelled with {us} for a while.",
+    "{Company} kept {us} company for a while.",
+    "For a while {company} came along with {us}.",
 }
 PB.companyHard = {
     "The foes there were no common ones, and the fighting went on a long while.",
     "It was long, hard fighting, against foes stronger than most in that country.",
+    "The fighting there was long, and the foes were of the harder kind.",
+    "{pair} were a long while at it there, against foes stronger than most.",
 }
 PB.companyHardNamed = {
     "The foes there were no common ones, {elite} among them, and the fighting went on a long while.",

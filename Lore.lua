@@ -505,10 +505,16 @@ local ARTICLE = {["Undercity"] = "the Undercity", ["The Barrens"] = "the Barrens
     ["The Temple of Atal'Hakkar"] = "the Sunken Temple", ["Ruins of Lordaeron"] = "the Ruins of Lordaeron",
     ["The Hall of Thanes"] = "the Hall of Thanes", ["Ruins of Ahn'Qiraj"] = "the Ruins of Ahn'Qiraj",
     ["The Crossroads"] = "the Crossroads", ["The Sepulcher"] = "the Sepulcher",
-    ["Riverglades"] = "the Riverglades", ["Darkspear Islands"] = "the Darkspear Islands", ["Barrow Deeps"] = "the Barrow Deeps"}
+    ["Riverglades"] = "the Riverglades", ["Darkspear Islands"] = "the Darkspear Islands", ["Barrow Deeps"] = "the Barrow Deeps",
+    ["City of Dalaran"] = "the City of Dalaran", ["Excavation Site: Wetlands"] = "the Wetlands excavation site"}
 function L.Display(name)
     if not name then return nil end
-    return ARTICLE[name] or (name:gsub("^The ", "the "))
+    if ARTICLE[name] then return ARTICLE[name] end
+    -- (a name with a colon, "Excavation Site: Wetlands", is a label: prose has no colons, so the
+    -- place is "the excavation site in the Wetlands", 2026-11-29)
+    local head, tail = name:match("^([^:]+): (.+)$")
+    if head and tail then return "the " .. head:lower() .. " in " .. (ARTICLE[tail] or tail:gsub("^The ", "the ")) end
+    return (name:gsub("^The ", "the "))
 end
 -- Short names for a second mention: "Taragaman", "Arugal", "Thaurissan".
 local TITLES = {"Archmage", "Lord", "Lady", "High Inquisitor", "Scarlet Commander", "Commander", "Baron", "Baroness",
@@ -530,6 +536,17 @@ local SHORT = {["Edwin VanCleef"] = "VanCleef", ["Emperor Dagran Thaurissan"] = 
 local PLAIN_WORDS = {Ancient = true, Lost = true, Stone = true, Twilight = true, Crimson = true, Scarlet = true, Shadow = true, Dark = true,
     Black = true, Red = true, White = true, Great = true, Death = true, Blood = true, Iron = true, Fire = true, Golem = true, War = true,
     Shade = true, Avatar = true, Spirit = true, Grand = true, Elder = true, Chief = true, Mountain = true, Deep = true, Hive = true}
+-- (a last word that is a common noun by its ending, "Devourer", "Elemental", "Anomaly", "Fallout",
+-- "Sentinel", "Ancient", "Guardian": the name is a description, not a given name and a surname,
+-- and has no short form; "Mana", "Arcane" and "Viscous" were titles and prose before 2026-11-29)
+local NOUN_ENDS = {"er", "or", "ant", "ent", "ist", "ly", "out", "al", "ian", "ess", "ion", "ure", "ive", "el", "ard", "ling", "ic", "ous"}
+local function PlainLast(word)
+    word = word:lower():gsub("s$", "")
+    for _, suffix in ipairs(NOUN_ENDS) do
+        if #word > #suffix + 2 and word:sub(-#suffix) == suffix then return true end
+    end
+    return false
+end
 local function ShortOf(name)
     if SHORT[name] then return SHORT[name] end
     local rest = name
@@ -537,9 +554,16 @@ local function ShortOf(name)
     for _, title in ipairs(TITLES) do
         if rest:sub(1, #title + 1) == title .. " " then rest = rest:sub(#title + 2); titled = true; break end
     end
+    -- ("Blastmaster Emi Shortfuse": a rank the list does not know, by its ending)
+    if not titled then
+        local rank, after = rest:match("^(%a+master) (.+)$")
+        if rank and after:find(" ", 1, true) then rest = after; titled = true end
+    end
+    local hadThe = rest:find(" the ", 1, true) ~= nil
     rest = rest:match("^(.-) the ") or rest
     local first = rest:match("^(%S+)") or rest
     if not titled and first ~= rest and (PLAIN_WORDS[first] or rest:find(" of ", 1, true)) then return name end
+    if not titled and not hadThe and first ~= rest and PlainLast(rest:match("(%S+)$") or "") then return name end
     return first
 end
 -- (pure, and asked for every boss name of every sentence the claim check reads: kept per name, 1.43.1)

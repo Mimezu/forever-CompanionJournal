@@ -39,6 +39,10 @@ local function QuestEnding(quest, story, brief, rng)
 end
 
 -- Draws ---------------------------------------------------------------------------
+-- (the small words of an epithet, no evidence that a consequence line says the same thing)
+local STEM_STOP = {the = true, who = true, that = true, which = true, ["and"] = true, with = true, from = true, ["for"] = true, his = true, her = true,
+    its = true, their = true, had = true, has = true, was = true, were = true, this = true, over = true, under = true, into = true, out = true,
+    one = true, once = true, all = true, led = true}
 local function Hash(text)
     local h = 5381
     for i = 1, #text do h = (h * 33 + text:byte(i)) % 2147483647 end
@@ -279,6 +283,9 @@ local function Teller(person, voice, player)
         they = pro.they, them = pro.them, their = pro.their, theirs = pro.theirs, self = pro.self, was = pro.was, has = pro.has,
         They = Cap(pro.they), Their = Cap(pro.their),
         we = we and "we" or "you", us = we and "us" or "you", our = we and "our" or "your",
+        -- ({We} opens a sentence: "We flew to the Sepulcher" / "You flew to the Sepulcher"; a pool line
+        -- that used it printed the raw token before 2026-11-29)
+        We = we and "We" or "You", Us = we and "Us" or "You",
         I = we and "I" or "you", me = we and "me" or "you", my = we and "my" or "your", Iwas = we and "I was" or "you were",
         bondWord = bondWord, Bond = bondWord and Cap(bondWord), Name = name, yours = we and "mine" or "yours",
         friend = bondWord or "an old friend", possessive = pro.theirs,
@@ -330,11 +337,14 @@ local function Teller(person, voice, player)
     -- left (a token that must not be said, "you" in the diary); a soft one only
     -- if every other rested line is soft too (the same opening word as the
     -- sentence before).
-    function teller:Pick(key, list, rng, peek, window, avoid)
+    -- (noMark: a look at what would be picked, nothing remembered; 2026-11-29)
+    function teller:Pick(key, list, rng, peek, window, avoid, noMark)
         window = window or math.max(5, math.min(#list - 1, 40))
         -- Lines never said come first (in a random order), then a random one
         -- among the longest rested; the oldest if all were said lately.
-        local never, rested, neverSoft, restedSoft, best, bestAge = {}, {}, {}, {}, nil, nil
+        -- (2026-11-29: among several oldest, a random one; the lowest index won every tie before, so a
+        -- long book said the same line of a spent pool at every turn, "travelled with you for a while")
+        local never, rested, neverSoft, restedSoft, best, bestAge, bestList, softOf = {}, {}, {}, {}, nil, nil, {}, {}
         for i = 1, #list do
             local used = self.recent[key .. i]
             local age = used and (self.day - used) or 1000
@@ -343,9 +353,11 @@ local function Teller(person, voice, player)
             local hard, soft = false, false
             if avoid then hard, soft = avoid(list[i]) end
             if hard then age = -2 end
+            softOf[i] = soft
             if age == 1000 then table.insert(soft and neverSoft or never, i)
             elseif age > window then table.insert(soft and restedSoft or rested, {i, age}) end
-            if not bestAge or age > bestAge then best, bestAge = i, age end
+            if not bestAge or age > bestAge then best, bestAge, bestList = i, age, {i}
+            elseif age == bestAge then bestList[#bestList + 1] = i end
         end
         local function Rested(pool)
             table.sort(pool, function(a, b) if a[2] ~= b[2] then return a[2] > b[2] end return a[1] < b[1] end)
@@ -357,8 +369,15 @@ local function Teller(person, voice, player)
         elseif #neverSoft > 0 then choice = neverSoft[rng(#neverSoft)]
         elseif #restedSoft > 0 then choice = Rested(restedSoft) end
         if peek and not choice then return nil end
+        if not choice and #bestList > 1 then
+            local firm = {}
+            for _, i in ipairs(bestList) do if not softOf[i] then firm[#firm + 1] = i end end
+            if #firm > 0 then bestList = firm end
+            best = bestList[rng(#bestList)]
+        end
         choice = choice or best
-        self.recent[key .. choice] = self.day
+        if T.DebugPick then T.DebugPick(key, list, never, rested, neverSoft, restedSoft, best, choice, self.day) end
+        if not noMark then self.recent[key .. choice] = self.day end
         return list[choice], choice ~= nil
     end
     -- The first word a line would say ("you", "kael", "the"...).
@@ -481,10 +500,12 @@ local function Teller(person, voice, player)
         -- one; the tokens are the same in most chapters, so the template is the shape: 2026-11-06)
         self.saidTemplates = self.saidTemplates or {}
         if text and self.saidTemplates[key .. "|" .. text] and #list > 1 and not self.ownLine then
+            -- (the tries remember nothing; the line taken is remembered once, below)
             for _ = 1, math.min(4, #list) do
-                local other = self:Pick(key, list, rng, nil, nil, Avoid)
+                local other = self:Pick(key, list, rng, nil, nil, Avoid, true)
                 if other and not self.saidTemplates[key .. "|" .. other] then text = other; break end
             end
+            for i, l in ipairs(list) do if l == text then self.recent[key .. i] = self.day end end
         end
         if text then self.saidTemplates[key .. "|" .. text] = true end
         for _, joke in ipairs(JOKES) do if text and text:find(joke, 1, true) then self.jokes[joke] = true end end
@@ -1087,7 +1108,7 @@ end
 -- (round 2) Where the line "Tarok, a tauren warrior, came along too." stands, if the chapter has one.
 local function PlanAlsoAt(out, beats)
     local ends = {}
-    for _, pool in ipairs({PB.alsoThere or {}, PB.alsoTherePlural or {}}) do
+    for _, pool in ipairs({PB.alsoThere or {}, PB.alsoTherePlural or {}, PB.alsoThereJoined or {}, PB.alsoThereBefore or {}}) do
         for _, l in ipairs(pool) do
             local tail = l:match("^{others}(.+)$")
             if tail then ends[#ends + 1] = ((tail:gsub("%p", "%%%0")):gsub("%%{pairObj%%}", ".-")) .. "$" end
@@ -2263,7 +2284,9 @@ local SETTING_BEATS = {open = true, day = true, land = true, landKey = true, tra
 local WORK_BEATS = {questKey = true, quests = true, questStart = true, questOutcome = true, questTurn = true, dungeon = true, climax = true,
     kills = true, death = true, rez = true, consequence = true, roles = true, deathLore = true}
 local OTHERS_MARKS = {"made a third", "came along too", "one more in the party", "went with", "joined {", "for the day", "there too",
-    "along as well", "filled out the party", "was along", "in the party as well"}
+    "along as well", "filled out the party", "was along", "in the party as well",
+    -- (2026-11-29: the joiner's and the already-there lines, once their tokens are words)
+    "joined you.", "joined us.", "caught up with", "and joined the party", "was already with", "already at"}
 local function PlainOf(text) return A.JournalPlain and A.JournalPlain(text) or (tostring(text or ""):gsub("{%a:([^}]*)}", "%1")) end
 local function CountWords(text) local n = 0 for _ in PlainOf(text):gmatch("%S+") do n = n + 1 end return n end
 local function IsCity(zone)
@@ -2416,7 +2439,10 @@ function T.ComposeRoadInner(c, lines, EpisodeAt, Place)
                     elseif landsNew * 2 >= #lands and landsNew > 0 then note = ", much of it new to " .. (we2 and "me" or "you") end
                     if above > 0 then
                         local which = (above == #lands and #lands >= 2 and "all of it ") or (above < #lands and "some of it ") or ""
-                        note = note .. (note == "" and ", " or ", and ") .. which .. "country far beyond " .. them
+                        -- (the same fact in turn, never "country far beyond you both" on every road of a book, 2026-11-29)
+                        local fars = {"country far beyond " .. them, "well above " .. them, "meant for far stronger travellers than " .. them}
+                        teller.farN = (teller.farN or 0) + 1
+                        note = note .. (note == "" and ", " or ", and ") .. which .. fars[(teller.farN - 1) % #fars + 1]
                     end
                 end
                 tokens.from, tokens.lands, tokens.roadNote = Place(chain[1].zone), List(lands), note
@@ -2600,6 +2626,21 @@ function T.ComposeCompany(c, lines, EpisodeAt, Place)
             if not l.drop and not l.added and not l.run and l.n > 1 and (l.beat == "questKey" or l.beat == "quests" or l.beat == "questOutcome" or l.beat == "kills")
                 and l.t >= co.t and l.t <= co.e + 120 and (not deed or l.t < deed.t) then deed = l end
         end
+        -- (one of them named in a run's line, "Shaeula Tushaedannan, a stranger, stopped to raise you": the
+        -- company is introduced before the run, never a paragraph of its own after it, 2026-11-29)
+        local beforeRun
+        for _, l in ipairs(lines) do
+            if not l.drop and not l.added and l.run and l.n > 1 and l.t >= co.t - 60 and l.t <= co.e + 120 then
+                local plain = PlainOf(l.text)
+                for _, s in ipairs(co) do
+                    if plain:find(s.name, 1, true) then
+                        local start = l.t
+                        for _, x in ipairs(lines) do if x.run == l.run and not x.drop and x.t < start then start = x.t end end
+                        if not beforeRun or start < beforeRun then beforeRun = start end
+                    end
+                end
+            end
+        end
         local long = false
         for _, s in ipairs(co) do if s.e - s.t >= (A.JournalMemberSignificant or 600) then long = true end end
         if T.DebugCompany then T.DebugCompany(co, deed, dangerous, long, count, seconds) end
@@ -2609,6 +2650,8 @@ function T.ComposeCompany(c, lines, EpisodeAt, Place)
             for _, s in ipairs(co) do if s.g or s.f then friendly = true end end
             local roll = rng()
             local mode = (friendly or roll < 0.4) and "named" or ((#co >= 2 and roll > 0.8) and "plain" or "kind")
+            -- (three strangers and more are a crowd, never a roll of four names and four kinds, 2026-11-29)
+            if #co >= 3 and not friendly then mode = "plain" end
             local parts, names = {}, {}
             for _, s in ipairs(co) do
                 local kind = MemberWho(s)
@@ -2639,6 +2682,7 @@ function T.ComposeCompany(c, lines, EpisodeAt, Place)
             local join = teller:Say(key, PB[key], rng, tokens)
             if join then
                 local at = deed and math.min(co.t, deed.t - 1) or co.t
+                if beforeRun and beforeRun - 1 < at then at = beforeRun - 1 end
                 NewLine(lines, join, "company", at, EpisodeAt, S, zone)
                 if dangerous and PB.companyHard then
                     tokens.elite = named[1] and Place(named[1]) or false
@@ -3732,7 +3776,11 @@ function T.ComposeTogether(c, lines)
                 if text == first0.text then text = text:gsub("%f[%a]we%f[%A]", pairNamed, 1) end
                 if text == first0.text then text = text:gsub("%f[%a]us%f[%A]", (pairNamed:gsub(" and I$", " and me")), 1) end
             else
-                text = text:gsub("%f[%a]you%f[%A]", "you and " .. name, 1)
+                -- ("the two of you" is already the two: it becomes "you and Dahlia", never "the two of you
+                -- and Dahlia", 2026-11-29)
+                text = text:gsub("the two of you", "you and " .. name, 1)
+                if text == first0.text then text = text:gsub("%f[%a]you both%f[%A]", "you and " .. name, 1) end
+                if text == first0.text then text = text:gsub("%f[%a]you%f[%A]", "you and " .. name, 1) end
                 if text == first0.text then text = text:gsub("^You ", "You and " .. name .. " ", 1) end
             end
             Rewrite(first0, text)
@@ -4420,11 +4468,18 @@ function T.ComposeTogetherAfter(c, out, beats)
                     local FIELD = {gathered = true, killed = true, collected = true, hunted = true, slew = true, cleared = true, searched = true, cut = true, destroyed = true}
                     if verb and FIELD[verb] and not plainL:find("%. ") and plainL:sub(-1) == "." and not line:find("{p:", 1, true) then
                         out[n] = S.Carry(line, line:sub(1, -2) .. ", then " .. moves:gsub("^took our", "took " .. (teller.base.I == "I" and "our" or "your")) .. tail .. ".")
-                    elseif T.BondKind(c.person) == "close" and moves:find(" and ", 1, true) and MoveNouns(t1, t2) and tail ~= "" then
-                        -- (a close bond's book says the same journey by its means, never the friend's words)
-                        out[n] = S.Carry(line, "By " .. MoveNouns(t1, t2) .. ", " .. (who == "We" and "we" or who == "You" and "you" or who:gsub("^The ", "the ")) .. " came" .. tail .. ". " .. line)
                     else
-                        out[n] = S.Carry(line, who .. " " .. moves .. tail .. ". " .. line)
+                        local movesText
+                        if T.BondKind(c.person) == "close" and moves:find(" and ", 1, true) and MoveNouns(t1, t2) and tail ~= "" then
+                            -- (a close bond's book says the same journey by its means, never the friend's words)
+                            movesText = "By " .. MoveNouns(t1, t2) .. ", " .. (who == "We" and "we" or who == "You" and "you" or who:gsub("^The ", "the ")) .. " came" .. tail .. "."
+                        else
+                            movesText = who .. " " .. moves .. tail .. "."
+                        end
+                        -- (2026-11-29: the friend's own line keeps its place before "the three of you": the moves
+                        -- follow it, "Marrow made a third. The three of you took your hearthstones home.")
+                        if OthersLine(line) then out[n] = S.Carry(line, line .. " " .. movesText)
+                        else out[n] = S.Carry(line, movesText .. " " .. line) end
                     end
                     S.Bridge = S.Bridge or {}; S.Bridge[out[n]] = true
                 end
@@ -4468,6 +4523,13 @@ function T.ComposeTogetherAfter(c, out, beats)
                     text = close and nouns and (pair .. " came to " .. place .. " by " .. nouns .. ", and it was new to " .. me .. ".")
                         or (Wew .. " " .. moves .. ", and came to " .. place .. ", new to " .. me .. ".")
                 end
+                -- (a place that opened the old line keeps no capital mid-sentence: "and the Riverglades was new
+                -- to you", 2026-11-29)
+                place = place:gsub("^{p:The ", "{p:the ")
+                -- (a second arrival in new country the same chapter: "and it too was new to you", 2026-11-29)
+                S.newToN = (S.newToN or 0) + 1
+                if S.newToN >= 2 then me = "you too" end
+                if S.newToN >= 2 and we then me = "me too" end
                 if means == "moves" then
                 elseif means == "sea" and close then text = pair .. " took the " .. (craft or "ship") .. " across, and " .. place .. " was new to " .. me .. "."
                 elseif means == "sea" then text = Wew .. " crossed the sea and came to " .. place .. ", new to " .. me .. "."
@@ -4591,6 +4653,11 @@ function T.Compose(c)
             elseif num and f.levelT and f.levels and f.levels[#f.levels] == num then t = f.levelT
             else t = f.myLevelT or f.levelT end
             if t then times[line] = t end
+        end
+        -- (2026-11-29: the day's own lines, "On Thursday you began the evening in Silverpine Forest", belong
+        -- to the first episode whatever line they were written after; unstamped, one stood last)
+        if not t and (beats[n] == "day" or beats[n] == "open" or beats[n] == "land" or beats[n] == "landKey" or beats[n] == "greeting") then
+            t = episodes[1].t
         end
         if not t then t = lastT end
         lastT = t
@@ -4906,7 +4973,11 @@ function T.Compose(c)
         end
     end
     -- (the chapter's own first line stays first; a line that only came first because the opener went does not)
-    if kept[1].n == 1 then kept[1].epIndex, kept[1].slot = 0, 0 end
+    -- (2026-11-29: only an opening line is pinned; a shared moment that stood first, "Your party took the
+    -- zeppelin across the sea to Kalimdor" at one in the morning, takes its place in time, and the day's
+    -- line opens the chapter)
+    if kept[1].n == 1 and (SETTING_BEATS[kept[1].beat] or kept[1].beat == "open") then kept[1].epIndex, kept[1].slot = 0, 0 end
+    if T.DebugSort then T.DebugSort(kept) end
     table.sort(kept, function(a, b)
         if a.epIndex ~= b.epIndex then return a.epIndex < b.epIndex end
         if a.slot ~= b.slot then return a.slot < b.slot end
@@ -4999,7 +5070,11 @@ function T.WipeOthers(out, beats, S, ownJournal, person, teller)
                 end
             end
             if #names == 1 and line:sub(-1) == "." then
-                out[n] = S.Carry(line, line .. " {n:" .. names[1] .. "} fell with " .. (teller.base.I == "I" and "us" or "you") .. ".")
+                -- (a name the chapter has not introduced is nobody to the reader: "another of the party", 2026-11-29)
+                local known = false
+                for m = 1, n - 1 do if PlainOf(out[m]):find(names[1], 1, true) then known = true end end
+                local who = known and ("{n:" .. names[1] .. "}") or "Another of the party"
+                out[n] = S.Carry(line, line .. " " .. who .. " fell with " .. (teller.base.I == "I" and "us" or "you") .. ".")
             end
         end
     end
@@ -5086,7 +5161,7 @@ function T.JoinFalls(out, beats, S, teller)
         end
     end
 end
-local FIXED_BEAT = {open = true, day = true, land = true, close = true}
+local FIXED_BEAT = {open = true, day = true, land = true, close = true, soloBefore = true}
 local function Fixed(line, beat, S)
     if FIXED_BEAT[beat or ""] then return true end
     if (beat == "level" or beat == "levelMark") and PlainOf(line):find("by the end", 1, true) then return true end
@@ -5109,6 +5184,94 @@ function T.OrderFaults(out, beats, times, S)
         end
     end
     return faults
+end
+-- (2026-11-29) A dungeon run's block of lines (S.R) is appended after the day's other lines; when a
+-- line told later than the run's going-in stands before the block, the block moves before that
+-- line. Only a block whose lines stand together moves, as one; a setup line leading the line it
+-- displaces stays with it.
+function T.PlaceRuns(out, beats, times, S, dungeons)
+    if not S or not S.R then return end
+    for _, d in ipairs(dungeons or {}) do
+        local a, b, count = nil, nil, 0
+        for n = 1, #out do if S.R[out[n]] == d then a = a or n; b = n; count = count + 1 end end
+        if a and b and count == b - a + 1 then
+            local runT = d.t
+            for n = a, b do local t = times[out[n]]; if t and (not runT or t < runT) then runT = t end end
+            if runT then
+                local at
+                for m = 1, a - 1 do
+                    local tm = LineTime(out[m], times, S)
+                    if tm and tm > runT + 60 and not Fixed(out[m], beats[m], S) and not S.R[out[m]] then at = m; break end
+                end
+                if at then
+                    while at > 1 and S.Pre and S.Pre[out[at - 1]] do at = at - 1 end
+                    local moved, movedB = {}, {}
+                    for k = a, b do moved[#moved + 1], movedB[#movedB + 1] = out[k], beats[k] end
+                    for k = b, a, -1 do table.remove(out, k); table.remove(beats, k) end
+                    for k = #moved, 1, -1 do table.insert(out, at, moved[k]); table.insert(beats, at, movedB[k]) end
+                end
+            end
+        end
+    end
+end
+-- (2026-11-29) A place named in the line before is not named again at once: a line opening "In Loch
+-- Modan, " or "At Loch Modan " after a line that named Loch Modan drops the lead, and " in Loch Modan"
+-- closing a clause of the next line becomes " there". A first ("new to", "never", "first time") and
+-- the close keep their place.
+local function PlaceKey(place)
+    local k = Clean(place):gsub("^[Tt]he ", "")
+    return k:match("^(%S+)")
+end
+function T.PlacePolish(out, beats, S)
+    local function Named(text, key) return text:find("%f[%w']" .. key:gsub("%p", "%%%0") .. "%f[^%w']") ~= nil end
+    local function Keep(low)
+        return low:find("new to", 1, true) or low:find("never", 1, true) or low:find("first time", 1, true) or low:find("first look", 1, true)
+            or low:find("strange country", 1, true)
+    end
+    -- (a line is its sentences: a boundary is a stop, a space and a capital or a token)
+    local function Sentences(line)
+        local marked = line:gsub("%. ([%u{])", ".%1")
+        local list = {}
+        for piece in (marked .. ""):gmatch("(.-)") do list[#list + 1] = piece end
+        return list
+    end
+    local prev -- (the plain text of the sentence before, across lines)
+    for n = 1, #out do
+        local pieces = Sentences(out[n])
+        local close = beats[n] == "close"
+        for i, s in ipairs(pieces) do
+            local original = PlainOf(s)
+            local low = original:lower()
+            if prev and not close and not Keep(low) then
+                local lead, place = s:match("^(In {p:([^}]+)}, )")
+                if not lead then lead, place = s:match("^(In {p:([^}]+)} )") end
+                if not lead then lead, place = s:match("^(At {p:([^}]+)} )") end
+                if not lead then lead, place = s:match("^(Out at {p:([^}]+)} )") end
+                if not lead then lead, place = s:match("^(Back in {p:([^}]+)}, )") end
+                if lead and place then
+                    local key = PlaceKey(place)
+                    if key and #key >= 4 and Named(prev, key) then
+                        local rest = s:sub(#lead + 1)
+                        if rest:find("^%l") then rest = rest:sub(1, 1):upper() .. rest:sub(2) end
+                        s = rest
+                    end
+                end
+                -- (" in X" at the end of a clause; the sentence's own first place only)
+                local at, _, place2 = s:find(" in {p:([^}]+)}[%.,]")
+                if at and place2 and at > 1 then
+                    local key = PlaceKey(place2)
+                    local before = s:sub(1, at - 1)
+                    if key and #key >= 4 and Named(prev, key) and not before:find("{p:", 1, true) and not before:find(" there%f[%A]") then
+                        s = s:gsub(" in {p:[^}]+}([%.,])", " there%1", 1)
+                    end
+                end
+            end
+            pieces[i] = s
+            prev = original
+        end
+        local joined = table.concat(pieces, " ")
+        if joined ~= out[n] then out[n] = S.Carry(out[n], joined) end
+    end
 end
 function T.SortByRecord(out, beats, times, S)
     for _ = 1, #out do
@@ -5154,10 +5317,14 @@ function T.ComposeParagraphs(out, beats, S, runGroups)
         b.lines[#b.lines + 1] = n
         b.words = b.words + CountWords(out[n])
     end
+    -- (a run of one line, "You went back into the Wailing Caverns, where she had died the time before.", is
+    -- no paragraph of its own: it joins its neighbours like any short line, 2026-11-29)
+    for _, b in ipairs(blocks) do if b.run and #b.lines == 1 then b.run = false end end
     local function Merge(i, j)
         local a, b = blocks[i], blocks[j]
         for _, n in ipairs(b.lines) do a.lines[#a.lines + 1] = n end
         a.words = a.words + b.words
+        a.run = a.run or b.run
         table.remove(blocks, j)
     end
     local changed = true
@@ -5169,11 +5336,22 @@ function T.ComposeParagraphs(out, beats, S, runGroups)
                 -- (round 11: a paragraph that opens on a journey's bridge stays its own adventure)
                 local bridged = S.Bridge and S.Bridge[out[b.lines[1]]]
                 local nextBridged = nxt and S.Bridge and S.Bridge[out[nxt.lines[1]]]
-                if nxt and not nxt.run and (not nextBridged or i == 1) and (b.words + nxt.words <= T.MAX_WORDS or b.words < T.MIN_WORDS / 2) then Merge(i, i + 1); changed = true; break
+                if nxt and not nxt.run and (not nextBridged or i == 1) and (b.words + nxt.words <= T.MAX_WORDS or b.words <= T.MIN_WORDS * 0.6) then Merge(i, i + 1); changed = true; break
                 elseif prev and not prev.run and not bridged then Merge(i - 1, i); changed = true; break end
             end
         end
     end
+    -- (a paragraph of one short sentence between runs, or after the last one, "Then the strangers went
+    -- their own way.", joins the run before it rather than standing alone, 2026-11-29)
+    for i = #blocks, 1, -1 do
+        local b = blocks[i]
+        if b and not b.run and (#b.lines == 1 or b.words < T.MIN_WORDS / 2) then
+            local prev, nxt = blocks[i - 1], blocks[i + 1]
+            if prev and prev.run and not (nxt and not nxt.run) then Merge(i - 1, i)
+            elseif not prev and nxt and nxt.run then Merge(i, i + 1) end
+        end
+    end
+    if T.DebugParas then T.DebugParas(blocks, out) end
     while #blocks > T.MAX_PARAGRAPHS do
         local best, bi
         for i = 1, #blocks - 1 do
@@ -5198,6 +5376,11 @@ function T.ComposeParagraphs(out, beats, S, runGroups)
                 local nb = beats[m] or ""
                 local turn = (nb == "death" and beats[n] ~= "death") or nb == "questKey" or nb == "quests" or nb == "questStart" or nb == "dungeon"
                     or (S.Z[out[m]] and S.Z[out[n]] and Clean(S.Z[out[m]]) ~= Clean(S.Z[out[n]]))
+                -- (2026-11-29: a going-in, "You and Dahlia went down into Night Web's Hollow", opens a paragraph
+                -- and never closes one)
+                local function GoesIn(line) return PlainOf(line):find(" went %a*%s?into ") ~= nil or PlainOf(line):find(" went down into ") ~= nil end
+                if beats[m] == "shared" and GoesIn(out[m]) then turn = true end
+                if turn and beats[n] == "shared" and GoesIn(out[n]) then turn = false end
                 if turn and acc >= T.MIN_WORDS and b.words - acc >= T.MIN_WORDS then
                     local dist = math.abs(acc - b.words / 2)
                     if not bestDist or dist < bestDist then bestAt, bestDist = j, dist end
@@ -5209,6 +5392,9 @@ function T.ComposeParagraphs(out, beats, S, runGroups)
                 for j = #b.lines, bestAt + 1, -1 do b.lines[j] = nil end
                 b.words = b.words - tail.words
                 table.insert(blocks, i + 1, tail)
+                -- (2026-11-29: the head is looked at again; a first day of three hundred words was cut once and
+                -- its first paragraph kept two hundred of them)
+                i = i - 1
             end
         end
         i = i + 1
@@ -7008,7 +7194,20 @@ function T.TellOnce(person, days, voice, player, brief)
             if not lore or not lore.e or not lore.after then return false end
             local core = lore.e:gsub("{%a:([^}]*)}", "%1"):gsub("^[Tt]he ", ""):lower()
             if #core < 6 then return false end
-            local function Has(line) return line and line:gsub("{%a:([^}]*)}", "%1"):lower():find(core, 1, true) ~= nil end
+            -- (the same thing said in other words counts too: "the necromancer who brought the fog" and
+            -- "The necromancer who had fogged the ruins was dead" share their two telling words, 2026-11-29)
+            local stems = {}
+            for word in core:gmatch("%a+") do
+                if #word >= 3 and not STEM_STOP[word] then stems[#stems + 1] = word:sub(1, math.min(#word, 5)) end
+            end
+            local function Has(line)
+                if not line then return false end
+                local low = line:gsub("{%a:([^}]*)}", "%1"):lower()
+                if low:find(core, 1, true) then return true end
+                local hits = 0
+                for _, stem in ipairs(stems) do if low:find("%f[%a]" .. stem) then hits = hits + 1 end end
+                return hits >= 2 and hits * 2 >= #stems
+            end
             if Has(lore.after) then return true end
             for _, more in ipairs(lore.afterMore or {}) do if Has(more) then return true end end
             return false
@@ -7300,6 +7499,9 @@ function T.TellOnce(person, days, voice, player, brief)
             local info = L.Dungeon and L.Dungeon(name)
             local lv = L.DungeonLevels and L.DungeonLevels(name)
             local danger = Danger(d.pl or judged, lv and lv[1], lv and lv[2])
+            -- (the hour of going in is the run's own: "That afternoon you went into the Scarlet Monastery"
+            -- said a day that began at four and a run that began at ten, 2026-11-29)
+            if d.t and d.t > 0 then tokens.part = PartOf(Hour(d.t)) end
             local dungeonE
             if info and info.e and rng() < 0.25 then
                 local options = {}
@@ -7389,6 +7591,18 @@ function T.TellOnce(person, days, voice, player, brief)
             -- (namedAlready: said; the why and the inside follow)
             if namedAlready and not fled then
                 d.goneIn = true
+                -- (2026-11-29: the opener named the place; how far below the two it stood is still worth a line,
+                -- "The place held nothing that could threaten you anymore", with no death inside to belie it)
+                if (danger == "easy" or danger == "revisit") and PB.dungeon[danger] then
+                    local lost = false
+                    for _, ev in ipairs(d.events) do if ev.k == "death" or ev.k == "wipe" then lost = true end end
+                    if not lost then
+                        local savedE, savedWas = tokens.dungeonE, tokens.dungeonWas
+                        tokens.dungeonE, tokens.dungeonWas = "the place", "was"
+                        Add(teller:Say("dungeon" .. danger, PB.dungeon[danger], rng, tokens))
+                        tokens.dungeonE, tokens.dungeonWas = savedE, savedWas
+                    end
+                end
             elseif fled and PB.dungeonFled and not d.briefTold then
                 -- Too high for you, and out again at once: told as it was.
                 tokens.above = danger == "reckless" and "far above" or "above"
@@ -7423,7 +7637,13 @@ function T.TellOnce(person, days, voice, player, brief)
                 tokens.nth = Ordinal(visits + 1)
                 Add(teller:Say("dungeonAgain", PB.dungeonAgain, rng, tokens))
             else
-                Add(teller:Say("dungeon" .. danger, PB.dungeon[danger], rng, tokens))
+                -- (a run that cost a death was no easy one, whatever the levels say: "gave you little
+                -- trouble" over three deaths in Gnomeregan, 2026-11-29)
+                local said = danger
+                if said == "easy" or said == "revisit" then
+                    for _, ev in ipairs(d.events) do if ev.k == "death" or ev.k == "wipe" then said = "fair" end end
+                end
+                Add(teller:Say("dungeon" .. said, PB.dungeon[said], rng, tokens))
             end
             -- (the epithet once a chapter: after the going-in line the plain name, not "the tunnels of the
             -- Deadmines" three times over, 2026-11-06 review)
@@ -7490,6 +7710,20 @@ function T.TellOnce(person, days, voice, player, brief)
                 if firsts then Add(teller:Say("dungeonFirst", firsts, rng, tokens)) end
             end
             -- Inside: bosses (the lord of the place last), deaths, lost fights.
+            -- (a boss killed twice in one run, a reset or a respawn: the record keeps both kills, the
+            -- telling says the first and never rolls the same names again, 2026-11-29)
+            do
+                local seenBoss, kept = {}, {}
+                for _, ev in ipairs(d.events) do
+                    if ev.k == "boss" and ev.d and seenBoss[ev.d] then
+                        -- (dropped)
+                    else
+                        if ev.k == "boss" and ev.d then seenBoss[ev.d] = true end
+                        kept[#kept + 1] = ev
+                    end
+                end
+                if #kept < #d.events then d.events = kept end
+            end
             local killedAt = {}
             for _, ev in ipairs(d.events) do
                 local boss = ev.k == "boss" and L.Boss and L.Boss(ev.d)
@@ -7760,6 +7994,14 @@ function T.TellOnce(person, days, voice, player, brief)
                             Add(teller:Say("dieBossAvenged", PB.dieBossAvenged, rng, tokens))
                             d.told = d.told or {}
                             d.told[foe] = true
+                        elseif foe and d.theyBossAt == #out and d.theyBoss == foe and #out > 0 and PB.bothDieBoss then
+                            -- (the companion's fall to this boss was the line before: "Lyn the Ignored cut Dahlia
+                            -- down, then you", never the boss named twice running, 2026-11-29)
+                            tokens.boss = Place(foe)
+                            local merged = teller:Say("bothDieBoss", PB.bothDieBoss, rng, tokens)
+                            if merged then out[#out] = S.Carry(out[#out], merged)
+                            else Add(teller:Say("dieBoss", PB.dieBoss, rng, tokens)) end
+                            d.theyBossAt = nil
                         elseif foe and L.Boss and L.Boss(foe) and L.Boss(foe).last then
                             Add(teller:Say("dieHeroic", PB.dieHeroic, rng, tokens))
                         elseif foe then Add(teller:Say("dieBoss", PB.dieBoss, rng, tokens))
@@ -7784,7 +8026,23 @@ function T.TellOnce(person, days, voice, player, brief)
                         if nextBoss and not e.boss and PB.theyDieBefore and not (d.told and d.told[nextBoss.d]) and not history.beaten[nextBoss.d]
                             and not (nextLore and (nextLore.last or nextLore.victory)) and not nextBoss.cost then
                             tokens.boss = Place(nextBoss.d)
-                            Add(teller:Say("theyDieBefore", PB.theyDieBefore, rng, tokens))
+                            -- (two such falls in a row are one sentence, "Dahlia died before Var'Taka fell, and again
+                            -- before Primeval Elemental", never the same shape twice running, 2026-11-29)
+                            if d.dieBeforeAt == #out and d.dieBeforeBoss and PB.theyDieBeforeAgain and #out > 0 then
+                                tokens.bossA, tokens.bossB = d.dieBeforeBoss, tokens.boss
+                                local merged = teller:Say("theyDieBeforeAgain", PB.theyDieBeforeAgain, rng, tokens)
+                                if merged then
+                                    local old = out[#out]
+                                    out[#out] = S.Carry(old, merged)
+                                    d.dieBeforeBoss = nil
+                                else
+                                    Add(teller:Say("theyDieBefore", PB.theyDieBefore, rng, tokens))
+                                    d.dieBeforeAt, d.dieBeforeBoss = #out, tokens.boss
+                                end
+                            else
+                                Add(teller:Say("theyDieBefore", PB.theyDieBefore, rng, tokens))
+                                d.dieBeforeAt, d.dieBeforeBoss = #out, tokens.boss
+                            end
                             d.told = d.told or {}
                             d.told[nextBoss.d] = true
                             e.boss = e.boss -- (kept as recorded)
@@ -7799,7 +8057,11 @@ function T.TellOnce(person, days, voice, player, brief)
                             Add(teller:Say("theyDieBossCostly", PB.theyDieBossCostly, rng, tokens))
                             d.costTold = d.costTold or {}
                             d.costTold[e.boss] = true
-                        elseif e.boss then tokens.boss = Place(e.boss); Add(teller:Say("theyDieBoss", PB.theyDieBoss, rng, tokens))
+                        elseif e.boss then
+                            tokens.boss = Place(e.boss)
+                            Add(teller:Say("theyDieBoss", PB.theyDieBoss, rng, tokens))
+                            -- (for your own fall to the same boss right after: one sentence for the two, 2026-11-29)
+                            d.theyBossAt, d.theyBoss = #out, e.boss
                         else Add(teller:Say("theyDie", PB.theyDie, rng, tokens)) end
                         d.theyDied = true
                         RezGivenLine()
@@ -8913,7 +9175,14 @@ function T.TellOnce(person, days, voice, player, brief)
                 if toldEarly[e] then line = nil
                 elseif e.k == "first" and e.d == "notable" and e.n and PB.sharedNotableSeen then
                     tokens.notable, tokens.place = "{n:" .. Clean(e.n) .. "}", Place(e.z or momentRegions[e] or mainZone or "the wilds")
-                    line = teller:Say(e.interaction and "sharedNotableSpoke" or "sharedNotableSeen", e.interaction and PB.sharedNotableSpoke or PB.sharedNotableSeen, rng, tokens)
+                    -- (a close bond's book never says "while travelling with Dahlia": she is the book, 2026-11-29)
+                    local pool = e.interaction and PB.sharedNotableSpoke or PB.sharedNotableSeen
+                    if T.BondKind(person) == "close" then
+                        local kept = {}
+                        for _, l in ipairs(pool) do if not l:find("travelling with {name}", 1, true) and not l:find("travels together", 1, true) then kept[#kept + 1] = l end end
+                        if #kept > 0 then pool = kept end
+                    end
+                    line = teller:Say(e.interaction and "sharedNotableSpoke" or "sharedNotableSeen", pool, rng, tokens)
                     local lore = A.SelfWords and A.SelfWords.notableNPCs and A.SelfWords.notableNPCs[e.n]
                     history.notableSaid = history.notableSaid or {}
                     if lore and not history.notableSaid[e.n] then
@@ -8986,7 +9255,11 @@ function T.TellOnce(person, days, voice, player, brief)
                     line = teller:Say("sharedSnow", PB.shared.snow, rng, tokens)
                 elseif e.k == "first" and e.d == "rarebeast" and e.z and PB.shared.rareBeast then
                     tokens.what, tokens.zoneD = Place(e.z), Place(e.sz or mainZone or "")
-                    line = teller:Say("sharedRare", PB.shared.rareBeast, rng, tokens)
+                    -- (the wonder of it once in a book, "a beast most people only hear of"; the later ones
+                    -- are met plainly, 2026-11-29)
+                    local pool = (history.rareN or 0) >= 1 and PB.shared.rareBeastAgain or PB.shared.rareBeast
+                    line = teller:Say("sharedRare", pool, rng, tokens)
+                    if line then history.rareN = (history.rareN or 0) + 1 end
                 elseif e.k == "swim" and e.d and PB.shared.swim then
                     tokens.place = Place(e.d)
                     line = teller:Say("sharedSwim", PB.shared.swim, rng, tokens)
@@ -9614,10 +9887,23 @@ function T.TellOnce(person, days, voice, player, brief)
                 -- (the place is said even if the chapter names it: it is where you were before)
                 local savedPlaces = teller.saidPlaces
                 teller.saidPlaces = {}
-                local line = teller:Say("soloBefore", PB.soloBefore, rng, tokens)
+                -- ("Before that" points back at a time: only after an opening that names one, "that
+                -- evening", "the night"; after "Tirisfal Glades were home to both of you" it pointed at
+                -- nothing, 2026-11-29)
+                local pool = PB.soloBefore
+                local first = PlainOf(out[1] or ""):lower()
+                if not (first:find("evening", 1, true) or first:find("night", 1, true) or first:find("afternoon", 1, true)
+                    or first:find("morning", 1, true) or first:find(" day", 1, true)) then
+                    local kept = {}
+                    for _, l in ipairs(PB.soloBefore) do if not l:find("^Before that") then kept[#kept + 1] = l end end
+                    if #kept > 0 then pool = kept end
+                end
+                local line = teller:Say("soloBefore", pool, rng, tokens)
                 teller.saidPlaces = savedPlaces
                 -- second, after the opening: the day's time comes first
-                if line then table.insert(out, 2, line); table.insert(outBeat, 2, "travel") end
+                -- (its own beat, one the order pass never moves: stamped with no time it drifted to the
+                -- chapter's end or its first line, 2026-11-29)
+                if line then table.insert(out, 2, line); table.insert(outBeat, 2, "soloBefore") end
             end
         end
         if #out > 0 or #f.quotes > 0 then chapter = chapter + 1 end
@@ -9952,7 +10238,18 @@ function T.TellOnce(person, days, voice, player, brief)
                     -- (no hour to say is an empty token, not a banned one: a banned token makes every line of
                     -- the pool a last resort, and the first one was always taken, lane C9)
                     tokens.clock = (h < 5 and "past midnight") or (h == 23 and "near midnight") or ""
+                    -- (the hour is news once: a book of nights that all ran past midnight does not say so
+                    -- at every close; it returns after a close that left it out, 2026-11-29)
+                    if tokens.clock ~= "" and history.lastClockSaid == tokens.clock then
+                        tokens.clock = ""
+                        history.lastClockSaid = nil
+                    else
+                        history.lastClockSaid = tokens.clock ~= "" and tokens.clock or nil
+                    end
                     tokens.span, tokens.part = span, PartOf(Hour(t0))
+                    -- (a day begun in the afternoon and ended past midnight ended "the day", never "the
+                    -- afternoon ... past midnight", 2026-11-29)
+                    if (h < 5 or h >= 23) and (tokens.part == "morning" or tokens.part == "afternoon") then tokens.part = "day" end
                     tokens.Span = Cap(span)
                     tokens.place, tokens.from = A.JournalPlain(Place(endZone)), A.JournalPlain(Place(from or endZone))
                     tokens.crossings = crossings > 0 and (Words(crossings) .. (boats and " sea crossing" or " zeppelin crossing") .. (crossings > 1 and "s" or "")) or false
@@ -10024,6 +10321,8 @@ function T.TellOnce(person, days, voice, player, brief)
                 tokens.first = A.JournalPlain(Place(history.firstZone))
                 local every = gap == 1 and history.streak == history.days
                 local key = (T.BondKind(person) == "close" and (every and "lookBackEvery" or "lookBackClose")) or (T.LOOKBACK_FRIEND and "lookBackFriend") or "none"
+                -- (two who began the world together count their evenings, not "since Tirisfal Glades", 2026-11-29)
+                if key == "lookBackClose" and (person.origin == "together" or history.startedTogether) and PB.lookBackTogether then key = "lookBackTogether" end
                 lookBack = PB[key] and teller:Say(key, PB[key], rng, tokens)
             end
             if sumText or endLine then
@@ -10037,6 +10336,9 @@ function T.TellOnce(person, days, voice, player, brief)
                 beat = was
             end
         end
+        -- (2026-11-29: a run told after the whole day stands where it happened: its block of lines moves
+        -- before the first line told later than its going-in, so the hand-ins after it can follow it)
+        if not S.planned and S.bonded and T.ORDER_VERIFY then T.PlaceRuns(out, outBeat, outT, S, f.dungeons) end
         -- The dungeon run as one paragraph (2026-11-11): the run's lines stand together, and the
         -- level that came within three quarters of an hour of its end and the hand-ins about it
         -- follow its last line, in time order. (The planned telling orders by time itself.)
@@ -10163,6 +10465,78 @@ function T.TellOnce(person, days, voice, player, brief)
                         for _, y in ipairs(person.journal) do if y.k == "quest" and tonumber(y.qid) == tonumber(q.qid) then hers = true end end
                         if hers then out[n] = S.Carry(line, "We " .. line:sub(3)) end
                     end
+                end
+            end
+            -- (2026-11-29: the friend's joining line stands before the first line that counts him in, "the
+            -- three of you took your hearthstones home", never after it)
+            do
+                local alsoAt = PlanAlsoAt(out, outBeat)
+                if alsoAt and alsoAt > 1 then
+                    local first
+                    for n = 1, alsoAt - 1 do
+                        local low = PlainOf(out[n]):lower()
+                        if low:find("the three of ", 1, true) or low:find("the four of ", 1, true) or low:find("the five of ", 1, true)
+                            or low:find("rest of the party", 1, true) or low:find("your party", 1, true) or low:find("my party", 1, true) then first = n; break end
+                    end
+                    -- (never to the chapter's first line: "Marrow was there too" opens on nothing)
+                    if first and first > 1 and not Fixed(out[first], outBeat[first], S) then
+                        local line, bt = table.remove(out, alsoAt), table.remove(outBeat, alsoAt)
+                        table.insert(out, first, line); table.insert(outBeat, first, bt)
+                    end
+                end
+            end
+            -- (2026-11-29: the line of your own hours before the companion came stands second, after the
+            -- opening, wherever the order passes left it)
+            for n = 3, #out do
+                if outBeat[n] == "soloBefore" then
+                    local line, bt = table.remove(out, n), table.remove(outBeat, n)
+                    table.insert(out, 2, line); table.insert(outBeat, 2, bt)
+                    break
+                end
+            end
+            -- (2026-11-29: the friend's line as the chapter's first, "Marrow was there too.", points at
+            -- nothing: it is said again as an opening, "Marrow went with you and Dahlia that evening")
+            if PB.alsoThereOpen and #out >= 2 and PlanAlsoAt(out, outBeat) == 1 then
+                local l = out[1]
+                local who = l:match("^(.-) was there too%.$") or l:match("^(.-) was along as well%.$") or l:match("^(.-) made a third%.$")
+                    or l:match("^(.-) made one more in the party%.$") or l:match("^(.-) came along too%.$")
+                if who and who:find("^{n:") then
+                    local first = day.scenes and day.scenes[1] and day.scenes[1].t
+                    for _, scene in ipairs(day.scenes or {}) do if scene.kind == "outing" and scene.t and (not first or scene.t < first) then first = scene.t end end
+                    tokens.others, tokens.part = who, PartOf(Hour(first or day.t))
+                    tokens.pairFullObj = (teller.base.pairNamed:gsub(" and I$", " and me"))
+                    local opener = teller:Say("alsoThereOpen", PB.alsoThereOpen, rng, tokens)
+                    if opener then out[1] = S.Carry(l, opener); teller.named = true end
+                end
+            end
+            -- (2026-11-29: a chapter never opens on the strangers' line, "For a while in Tirisfal Glades, four
+            -- strangers travelled with you": the hour and the two open it)
+            if outBeat[1] == "company" and #out >= 2 and PB.openPart then
+                local first = nil
+                for _, scene in ipairs(day.scenes or {}) do if scene.kind == "outing" and scene.t and (not first or scene.t < first) then first = scene.t end end
+                local part = PartOf(Hour(first or day.t))
+                if PB.openPart[part] then
+                    tokens.part = part
+                    local opener = teller:Say("openPart" .. part, PB.openPart[part], rng, tokens)
+                    if opener then table.insert(out, 1, opener); table.insert(outBeat, 1, "open"); teller.named = true end
+                end
+            end
+            T.PlacePolish(out, outBeat, S)
+            -- (2026-11-29: the greeting and a short line of the day's length or its first move are one breath,
+            -- "Dahlia turned up that evening, and it was a long day, over six hours from start to finish",
+            -- "You and Dahlia set out together that evening and took your hearthstones home", never three
+            -- short sentences in a row at the opening)
+            if #out >= 3 and (outBeat[1] == "open" or outBeat[1] == "day") and CountWords(out[1]) <= 9 and out[1]:sub(-1) == "."
+                and not out[1]:find(",", 1, true) and not out[1]:find(" and ", 1, true) then
+                local second = out[2]
+                local firstS = second:match("^(.-%.)%s") or second
+                local restS = second:sub(#firstS + 2)
+                if (outBeat[2] == "travel" or outBeat[2] == "day") and (second:find("^It was ") or second:find("^The day ")) and CountWords(second) <= 12 then
+                    out[1] = S.Carry(out[1], out[1]:sub(1, -2) .. ", and " .. second:sub(1, 1):lower() .. second:sub(2))
+                    table.remove(out, 2); table.remove(outBeat, 2)
+                elseif (outBeat[2] == "shared" or outBeat[2] == "rest") and firstS:find("^You took ") and CountWords(firstS) <= 8 and not firstS:find(",", 1, true) then
+                    out[1] = S.Carry(out[1], out[1]:sub(1, -2) .. " and " .. firstS:sub(5))
+                    if restS ~= "" then out[2] = S.Carry(second, restS) else table.remove(out, 2); table.remove(outBeat, 2) end
                 end
             end
             -- (round 28: never two lines in a row opening on "Dahlia and I")

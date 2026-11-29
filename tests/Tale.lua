@@ -582,4 +582,35 @@ do
     A.SelfPerson = saved
 end
 
+-- 2026-11-29: a boss named by a description keeps its whole name ("Mana Devourer", never "Mana" in a
+-- title or "it did not save Arcane"); a given name with an epithet or a rank still shortens.
+do
+    local Short = A.Lore.Short
+    for _, whole in ipairs({"Mana Devourer", "Arcane Anomaly", "Viscous Fallout", "Unstable Sentinel", "Fel Ancient", "Relic Guardian", "The Ravenian"}) do
+        check(Short(whole) == whole, "a described boss keeps its name: " .. whole .. " -> " .. tostring(Short(whole)))
+    end
+    check(Short("Taragaman the Hungerer") == "Taragaman", "an epithet shortens")
+    check(Short("Blastmaster Emi Shortfuse") == "Emi", "a rank by its ending shortens: " .. tostring(Short("Blastmaster Emi Shortfuse")))
+    check(Short("Charlga Razorflank") == "Charlga", "a given name and surname shortens")
+    check(Short("Archmage Arugal") == "Arugal", "a title shortens")
+    -- (a label with a colon is prose without one)
+    check(not A.Lore.Display("Excavation Site: Wetlands"):find(":", 1, true), "no colon in a place: " .. A.Lore.Display("Excavation Site: Wetlands"))
+    check(A.Lore.Display("City of Dalaran"):find("^the "), "the City of Dalaran takes its article")
+end
+-- 2026-11-29: a place named in the line before is not named again at once.
+do
+    local out = {"You crossed into {p:Loch Modan}.", "In {p:Loch Modan}, Dahlia died and Mountaineer Rharen killed you.",
+        "At {p:Loch Modan} the party turned for home.", "You made camp in {p:Loch Modan}.", "{p:Loch Modan} was new to you."}
+    local beats = {"road", "death", "road", "rest", "shared"}
+    local S = {Carry = function(_, new) return new end}
+    A.JournalTale.PlacePolish(out, beats, S)
+    check(out[2] == "Dahlia died and Mountaineer Rharen killed you.", "a leading place said just before goes: " .. out[2])
+    check(out[3] == "The party turned for home.", "an 'At X' lead said just before goes: " .. out[3])
+    check(out[4] == "You made camp there.", "a closing ' in X' becomes 'there': " .. out[4])
+    check(out[5] == "{p:Loch Modan} was new to you.", "a first keeps its place: " .. out[5])
+    local two = {"The three of you flew to {p:Silverpine Forest}. In {p:Silverpine Forest}, you turned in {q:Journey} first."}
+    A.JournalTale.PlacePolish(two, {"rest"}, S)
+    check(two[1] == "The three of you flew to {p:Silverpine Forest}. You turned in {q:Journey} first.", "a place twice in one line: " .. two[1])
+end
+
 io.write("PASS: " .. assertions .. " storyteller assertions\n")
