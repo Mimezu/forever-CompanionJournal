@@ -5,7 +5,8 @@ local _, A = ...
 --   Hero path: the true line, every step.
 -- Tabs: the day's zones in the order you saw them, their continents, the world.
 -- Replay: your class crest walks the road again, the ink follows it, the moments appear as
--- they are passed, with quiet sounds; three speeds and a time slider.
+-- they are passed, with quiet sounds (a nib on paper while it draws, a sound for each kind of
+-- moment: see Sounds below); three speeds and a time slider.
 -- All drawing is our own frames over the game's map art: Blizzard's map is never touched.
 
 local Model = A.RoadModel
@@ -40,20 +41,74 @@ local sheet
 local state = {mode = "story", speed = 1}
 
 -- Sounds -------------------------------------------------------------------------------
--- The game's own, quiet; the first that exists of each list. Off with "Sounds" (Settings).
-local SOUNDS = {
-    page = {"IG_ABILITY_PAGE_TURN", "IG_SPELLBOOK_OPEN"},
-    death = {"IG_QUEST_FAILED", "IG_PLAYER_INVITE_DECLINE"},
-    level = {"LEVELUPSOUND", "UI_CLASS_TALENT_APPLY_COMPLETE", "IG_QUEST_LIST_COMPLETE"},
-    dungeon = {"IG_CHARACTER_INFO_OPEN", "IG_MAINMENU_OPEN"},
-    mark = {"U_CHAT_SCROLL_BUTTON"},
-    play = {"IG_QUEST_LOG_OPEN"},
+-- Quiet and real, on the SFX channel. Our own takes in Media\Sounds (made for the book, see
+-- StorageInvestigation\cj-overnight-20261129\atlas\make_sounds.py): a nib on paper while the
+-- road draws, the nib set down for a dot, a heavy book laid down for a death, a small far
+-- bell for a level, a fire, air through a new place, stone for a dungeon, wood for an inn, a
+-- draught for a hearthstone, water on a hull for a voyage, a breath for a raise, a sheet
+-- smoothed flat when the replay starts and the pen laid down when it ends; the game's own
+-- page turn for a new zone. Off with "Sounds when a road replays" (Settings > Recording).
+-- A take that is missing plays nothing; a SOUNDKIT name this client lacks is skipped.
+local MEDIA = "Interface\\AddOns\\CompanionJournal\\Media\\Sounds\\"
+local SOUNDS = { -- kit: the game's own, tried first; takes: our files, one of them at random
+    page = {kit = "IG_ABILITY_PAGE_TURN", takes = {"sheet"}},
+    play = {takes = {"sheet"}}, laid = {takes = {"laid"}},
+    death = {takes = {"death"}}, level = {takes = {"level"}}, dungeon = {takes = {"dungeon"}},
+    campfire = {takes = {"campfire"}}, first = {takes = {"first"}}, inn = {takes = {"inn"}},
+    hearth = {takes = {"hearth"}}, voyage = {takes = {"voyage"}}, rez = {takes = {"rez"}},
+    mark = {takes = {"dot1", "dot2", "dot3"}},
 }
+local function SoundsOn() return not (A.db and A.db.roadSounds == false) end
+-- Plays one of our takes; its handle (for StopSound) or nil when it did not play.
+local function PlayTake(name)
+    if not PlaySoundFile then return nil end
+    local ok, will, handle = pcall(PlaySoundFile, MEDIA .. name .. ".ogg", "SFX")
+    if ok and will then return handle or true end
+    return nil
+end
 local function Sound(kind)
-    if A.db and A.db.roadSounds == false or not PlaySound or not SOUNDKIT then return end
-    for _, name in ipairs(SOUNDS[kind] or {}) do
-        if SOUNDKIT[name] then pcall(PlaySound, SOUNDKIT[name]); return end
+    local sound = SOUNDS[kind]
+    if not sound or not SoundsOn() then return end
+    if sound.kit and PlaySound and SOUNDKIT and SOUNDKIT[sound.kit] then
+        local ok, will = pcall(PlaySound, SOUNDKIT[sound.kit], "SFX")
+        if ok and will ~= false then return end
     end
+    if sound.takes then PlayTake(sound.takes[math.random(#sound.takes)]) end
+end
+-- The pen. While the replay lays ink, strokes of a nib on paper follow it: one take after
+-- another with a small lift between, lifted the moment the ink stops (a pause, a flight, the
+-- end). Long takes at x1, short ones at x16, so the strokes keep the drawing's pace. A dotted
+-- line (a flight, a bridge) is the nib set down, dot by dot. A death stills the hand a moment.
+local STROKES = { -- file, pool, seconds the nib is on the paper
+    {"stroke1", "short", 0.17}, {"stroke2", "short", 0.21}, {"stroke3", "short", 0.26}, {"stroke4", "short", 0.30},
+    {"stroke5", "mid", 0.42}, {"stroke6", "mid", 0.50}, {"stroke7", "mid", 0.58},
+    {"stroke8", "long", 0.78}, {"stroke9", "long", 0.92}, {"stroke10", "long", 1.06},
+}
+local pen = {}
+local function Now() return GetTime and GetTime() or 0 end
+local function PenLift()
+    -- (a take still sounding is faded out in a breath; one that has ended is left alone)
+    if pen.handle and pen.till and Now() < pen.till - 0.04 and StopSound and type(pen.handle) == "number" then
+        pcall(StopSound, pen.handle, 60)
+    end
+    pen.handle, pen.till, pen.inkAt = nil, nil, nil
+end
+local function PenStill(seconds) PenLift(); pen.restTill = Now() + seconds end
+-- ink: "line", "dot" or nil, what the replay laid this frame.
+local function Pen(ink)
+    local now = Now()
+    if not SoundsOn() then PenLift(); return end
+    if ink == "dot" and (not pen.dotAt or now - pen.dotAt > 0.11) then pen.dotAt = now; Sound("mark") end
+    if ink == "line" then pen.inkAt = now end
+    if not pen.inkAt or now - pen.inkAt > 0.2 then PenLift(); return end
+    if (pen.till and now < pen.till) or (pen.restTill and now < pen.restTill) then return end
+    local pool = (state.speed or 1) >= 16 and "short" or (state.speed or 1) >= 4 and "mid" or "long"
+    local takes = {}
+    for _, take in ipairs(STROKES) do if take[2] == pool then takes[#takes + 1] = take end end
+    local take = takes[math.random(#takes)]
+    pen.handle = PlayTake(take[1])
+    pen.till = now + take[3]
+    pen.restTill = pen.till + 0.03 + math.random() * 0.10
 end
 
 -- Small helpers ----------------------------------------------------------------------
@@ -559,6 +614,7 @@ function Map.SetTime(t, quiet, follow)
     -- change; a replay frame touches a handful, not the whole map)
     local drawn = state.drawn
     local shownTo = state.shownTo
+    local ink -- (what this frame laid, for the pen: a road or a wash is a line, the rest dots)
     if not shownTo then
         shownTo = 0
         for i, item in ipairs(drawn) do
@@ -567,19 +623,30 @@ function Map.SetTime(t, quiet, follow)
             if shown then shownTo = i end
         end
     else
-        while shownTo < #drawn and drawn[shownTo + 1].t <= t do shownTo = shownTo + 1; Show(drawn[shownTo], true) end
+        while shownTo < #drawn and drawn[shownTo + 1].t <= t do
+            shownTo = shownTo + 1
+            local item = drawn[shownTo]
+            Show(item, true)
+            if item.line or item.stay then ink = "line" elseif not ink then ink = "dot" end
+        end
         while shownTo > 0 and drawn[shownTo].t > t do Show(drawn[shownTo], false); shownTo = shownTo - 1 end
     end
     state.shownTo = shownTo
+    local replaying = not quiet and state.playing
+    local heard = 0
     for _, item in ipairs(state.drawnMarks) do
         local shown = item.t <= t
-        if shown and not item.shown and not quiet and state.playing then
-            Sound(item.mark.kind == "death" and "death" or item.mark.kind == "level" and "level"
-                or item.mark.kind == "dungeon" and "dungeon" or "mark")
+        -- (each moment its own sound, a plain mark the nib set down; three a frame at most)
+        if shown and not item.shown and replaying and heard < 3 then
+            heard = heard + 1
+            local kind = item.mark.kind
+            Sound(SOUNDS[kind] and kind or "mark")
+            if kind == "death" then PenStill(0.7) end
         end
         -- (only a mark that changes; a new drawing's marks start unset, so the first moment sets all)
         if item.shown ~= shown then item.shown = shown; Show(item, shown) end
     end
+    if replaying then Pen(ink) end
     -- The walker: your class crest where you were then, gliding (see Map.WalkerAt).
     local walker = sheet.walker
     local wx, wy, place
@@ -681,6 +748,7 @@ Map.TimeAt, Map.ShareAt = TimeAt, ShareAt
 local OnUpdate
 local function Stop()
     state.playing = false
+    PenLift()
     if sheet then sheet:SetScript("OnUpdate", nil) end
     Map.Controls()
 end
@@ -695,6 +763,7 @@ function OnUpdate(_, elapsed)
     if state.share >= 1 then
         Stop()
         Map.SetTime(math.huge)
+        Sound("laid")
         if state.tour then Map.TourNext() end
         return
     end

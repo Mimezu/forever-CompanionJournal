@@ -58,9 +58,19 @@ UISpecialFrames = {}
 GameTooltip = New("Tooltip"); GameTooltip.lines = {}
 function GameTooltip:SetText(t) self.lines = {t} end
 function GameTooltip:AddLine(t) self.lines[#self.lines + 1] = t end
-local played = {}
+-- Sounds: the game's kits by id, our takes by name (and when they were played); handles
+-- count up; StopSound remembers what it stopped. The clock (GetTime) moves only when a test says.
+local played, playedAt, stopped, channels = {}, {}, {}, {}
+local now = 1000
+function GetTime() return now end
 SOUNDKIT = {IG_ABILITY_PAGE_TURN = 1, IG_QUEST_FAILED = 2, IG_QUEST_LIST_COMPLETE = 3, IG_CHARACTER_INFO_OPEN = 4, U_CHAT_SCROLL_BUTTON = 5, IG_QUEST_LOG_OPEN = 6}
-function PlaySound(id) played[#played + 1] = id end
+function PlaySound(id, channel) played[#played + 1] = id; playedAt[#played] = now; channels[channel or "?"] = true; return true, #played end
+function PlaySoundFile(path, channel)
+    local name = path:match("([^\\]+)%.ogg$")
+    played[#played + 1] = name; playedAt[#played] = now; channels[channel or "?"] = true
+    return true, #played
+end
+function StopSound(handle, fade) stopped[#stopped + 1] = {handle, fade} end
 local cursor = {0, 0}
 function GetCursorPosition() return cursor[1], cursor[2] end
 local buttonDown = false
@@ -174,7 +184,9 @@ end
 check(switched, "the replay follows the road into the next zone")
 local heard = {}
 for _, id in ipairs(played) do heard[id] = true end
-check(heard[2] and heard[3] and heard[1], "the death, the level and the page turn are heard")
+check(heard.death and heard.level and heard.campfire and heard[1], "the death, the level, the campfire and the page turn are heard")
+check(heard.sheet and heard.laid, "the sheet is smoothed when the replay starts, the pen laid down when it ends")
+check(channels.SFX and not channels["?"] and not channels.Master, "every sound goes to the SFX channel")
 check(sheet.scripts.OnUpdate == nil and sheet.play.label.text == "Play", "the replay ends by itself")
 
 -- 5. The slider: halfway shows only the first half.
@@ -525,6 +537,95 @@ do
     check(#strokes > 20 and holes == 0, "one unbroken line across the flips (" .. holes .. " holes)")
     sheet.story.scripts.OnClick(sheet.story)
     MAPS[1500] = nil
+end
+
+-- 20. The pen on the paper: while the replay lays ink, stroke takes follow one another with a
+-- lift between; a pause lifts the pen (the take fading out); a death stills the hand for a
+-- moment; the flight's dots are the nib set down; x16 takes the short strokes; the switch
+-- silences everything.
+do
+    A.db.road = {}; Road.Reset()
+    clock = os.time({year = 2026, month = 12, day = 2, hour = 20, min = 0})
+    player.map, player.x, player.y = 1412, 0.2, 0.5
+    Look(0)
+    local start = clock
+    for _ = 1, 60 do player.x = player.x + 0.004; Look(2) end
+    onTaxi = true; for _ = 1, 30 do Look(2) end; onTaxi = false
+    player.x, player.y = 0.6, 0.2; Look(2)
+    for _ = 1, 20 do player.y = player.y + 0.005; Look(2) end
+    journal[#journal + 1] = {k = "death", d = "a plainstrider", t = start + 60, z = "Mulgore"}
+    local key = Road.DayOf(clock)
+    Map.OpenDay(nil, key)
+    local sp = Upvalue(Map.Hover, "state")
+    local function Wipe(list) for i = #list, 1, -1 do list[i] = nil end end
+    local function Tick(dt) now = now + dt; if sheet.scripts.OnUpdate then sheet.scripts.OnUpdate(sheet, dt) end end
+    local function Count(what) local n = 0; for _, p in ipairs(played) do if type(p) == "string" and p:find(what, 1, true) then n = n + 1 end end; return n end
+    Wipe(played); Wipe(stopped)
+    sp.speed = 1
+    Map.Play()
+    check(played[1] == "sheet", "Play: the sheet is smoothed flat first")
+    for _ = 1, 90 do Tick(1 / 30) end -- three seconds of the walk at x1
+    local strokes = Count("stroke")
+    check(strokes >= 2 and strokes <= 5, "strokes follow one another while the road draws (" .. strokes .. " in three seconds)")
+    local long = 0
+    for _, p in ipairs(played) do if p == "stroke8" or p == "stroke9" or p == "stroke10" then long = long + 1 end end
+    check(long == strokes, "at x1 the long takes")
+    -- a lift between takes: no two strokes start within a take's length of each other
+    local lastAt, overlap = nil, false
+    for i, p in ipairs(played) do
+        if type(p) == "string" and p:find("stroke", 1, true) then
+            if lastAt and playedAt[i] - lastAt < 0.78 then overlap = true end
+            lastAt = playedAt[i]
+        end
+    end
+    check(not overlap, "one take at a time, a lift between")
+    -- pause just after a take starts: the take is stopped, with a short fade
+    local before = #played
+    for _ = 1, 60 do Tick(1 / 30); if #played > before then break end end
+    Wipe(stopped)
+    Map.Play()
+    check(not sp.playing and #stopped == 1 and stopped[1][1] == #played and stopped[1][2] == 60, "pause lifts the pen: the take fades out")
+    before = #played
+    Tick(1 / 30); Tick(1 / 30)
+    check(#played == before, "paused: no strokes")
+    -- the death stills the hand: after it, the next stroke waits
+    Map.Play()
+    local deathAt, nextStroke
+    for _ = 1, 2000 do
+        Tick(1 / 30)
+        for i = (before or 0) + 1, #played do
+            if played[i] == "death" and not deathAt then deathAt = playedAt[i] end
+            if deathAt and type(played[i]) == "string" and played[i]:find("stroke", 1, true) and playedAt[i] > deathAt and not nextStroke then nextStroke = playedAt[i] end
+        end
+        before = #played
+        if nextStroke or not sp.playing then break end
+    end
+    check(deathAt and nextStroke and nextStroke - deathAt >= 0.6, "a death stills the hand for a moment")
+    Map.Stop()
+    -- x16: the short takes, the flight stippled dot by dot, the pen laid down at the end
+    Map.OpenDay(nil, key)
+    Wipe(played)
+    sp.speed = 16
+    Map.Play()
+    for _ = 1, 400 do Tick(1 / 30); if not sp.playing then break end end
+    check(not sp.playing, "the replay ran to its end")
+    local short, other = 0, 0
+    for _, p in ipairs(played) do
+        if p == "stroke1" or p == "stroke2" or p == "stroke3" or p == "stroke4" then short = short + 1
+        elseif type(p) == "string" and p:find("stroke", 1, true) then other = other + 1 end
+    end
+    check(short >= 3 and other == 0, "at x16 the short takes (" .. short .. ")")
+    check(Count("dot") >= 2, "the flight is stippled: the nib set down dot by dot (" .. Count("dot") .. ")")
+    check(played[#played] == "laid", "at the end the pen is laid down")
+    -- the one switch
+    A.db.roadSounds = false
+    Map.OpenDay(nil, key)
+    Wipe(played)
+    Map.Play()
+    for _ = 1, 400 do Tick(1 / 30); if not sp.playing then break end end
+    check(#played == 0, "Sounds off: a silent replay")
+    A.db.roadSounds = nil
+    sp.speed = 1
 end
 
 -- 8. A chapter's map mark opens its day.
