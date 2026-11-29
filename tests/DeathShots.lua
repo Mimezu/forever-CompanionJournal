@@ -92,4 +92,49 @@ clock = clock + 1801
 check(A.SceneShot("explore") ~= nil and taken == 2, "half an hour on: a place found")
 A.db.sceneShots = false
 check(A.SceneShot("campfire") == nil, "off: none")
+-- 9. The print: a photo's slant is a few degrees, the same for the same moment every time,
+-- different between moments, none with the setting off.
+local deg = math.pi / 180
+A.db.photoTilt = nil
+local a1, a2 = A.PhotoAngle(1795168851), A.PhotoAngle(1795169406)
+check(a1 == A.PhotoAngle(1795168851), "the same moment, the same slant on every redraw")
+check(math.abs(a1) <= 3 * deg + 1e-9 and math.abs(a2) <= 3 * deg + 1e-9, "at most three degrees either way")
+local distinct = {}
+for t = 1795168851, 1795168851 + 40 do distinct[string.format("%.4f", A.PhotoAngle(t))] = true end
+local kinds = 0
+for _ in pairs(distinct) do kinds = kinds + 1 end
+check(kinds > 20, "moments get their own slants")
+A.db.photoTilt = false
+check(A.PhotoAngle(1795168851) == 0, "off: the print lies straight")
+A.db.photoTilt = nil
+-- 10. Turning inside an upright quad: straight, the box is the picture and the eight
+-- coordinates are the plain corners; turned, the box grows and stays centred.
+local bw, bh, c = A.PhotoCoords(184, 92, 0)
+check(bw == 184 and bh == 92, "straight: the box is the picture")
+check(c[1] == 0 and c[2] == 0 and c[3] == 0 and c[4] == 1 and c[5] == 1 and c[6] == 0 and c[7] == 1 and c[8] == 1, "straight: plain corners")
+local _, _, part = A.PhotoCoords(800, 450, 0, 0.888671875, 1)
+check(math.abs(part[5] - 0.888671875) < 1e-9 and part[4] == 1, "the helper's large copy: its part of the texture")
+bw, bh, c = A.PhotoCoords(184, 92, 3 * deg)
+check(bw > 184 and bw < 190 and bh > 92 and bh < 102, "turned three degrees: a slightly larger box")
+check(math.abs(c[1] + c[7] - 1) < 1e-9 and math.abs(c[2] + c[8] - 1) < 1e-9, "the centre stays the centre")
+check(c[1] < 0 or c[2] < 0, "a corner of the box reaches outside the picture (clear black there)")
+-- 11. Laying the print: the paper and the picture get the print's texture and the screenshot
+-- clamped to clear black, eight coordinates each, and the page room is the paper plus shadow.
+local function Tex()
+    local t = {}
+    function t:SetTexture(...) self.texture = {...} end
+    function t:SetTexCoord(...) self.coords = {...} end
+    function t:SetSize(w, h) self.w, self.h = w, h end
+    return t
+end
+local paper, picture = Tex(), Tex()
+local w, h = A.LayPhoto(paper, picture, "shot", 184, 92, 0)
+check(paper.texture[1]:find("Media\\Photos\\print", 1, true) and #paper.coords == 8, "the print's paper")
+check(picture.texture[1] == "shot" and picture.texture[2] == "CLAMPTOBLACKADDITIVE" and #picture.coords == 8, "the screenshot, clamped to clear black")
+check(picture.w == 184 and picture.h == 92, "straight: the picture at its size")
+check(w == 200 and h == 112, "the room on the page: an 8 px border round the picture, 4 px of shadow below")
+local w2, h2 = A.LayPhoto(paper, picture, "shot", 184, 92, 3 * deg)
+check(w2 > w and h2 > h and picture.w > 184, "turned: a little more room, the picture's box grown")
+local roomW, roomH = A.PhotoRoom(2, 1)
+check(math.abs(roomW - 400 / 184) < 1e-9 and math.abs(roomH - 224 / 184) < 1e-9, "the print's room per picture pixel")
 print("DeathShots: " .. checks .. " checks passed")

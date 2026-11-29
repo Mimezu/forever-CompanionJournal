@@ -112,22 +112,22 @@ local function Item(ctx, block, i, x, y, width, glyph, text, color)
     icon:SetPoint("TOPLEFT", x + 1, y - 1)
     return (Paragraph(ctx, block, "item" .. i, Font("friz", 12), color or INK, 4, x + 19, y, width - 19, Colored(text, BOOK_MARKUP)))
 end
--- A small photo of a moment (a death, a level): the picture in a thin ink frame, centred
--- in the width; a click opens its card. One solid piece: a page never cuts it.
-local PHOTO_W = 200
+-- A small photo of a moment (a death, a level, a campfire): a print glued into the page, its
+-- off-white paper and soft shadow at a slight slant (DeathShots.lua lays it; the slant is the
+-- moment's own), centred in the width; a click opens its card. One solid piece: a page never
+-- cuts it.
+local PHOTO_W = 184
 local function Photo(ctx, x, y, width, p)
     local block = ctx.Block()
-    local w = math.min(PHOTO_W, width - 8)
-    local h = math.floor(w / 2)
-    local frame = ctx.Texture(block, "photoFrame", "BORDER")
-    frame:SetColorTexture(INK[1], INK[2], INK[3], 0.55)
-    frame:SetAllPoints()
+    local pw = math.min(PHOTO_W, width - 32)
+    local ph = math.floor(pw / 2)
+    local paper = ctx.Texture(block, "print", "BORDER")
     local picture = ctx.Texture(block, "photo")
-    picture:SetTexture(p.photo); picture:SetTexCoord(0, 1, 0, 1)
-    picture:SetPoint("TOPLEFT", 1, -1); picture:SetPoint("BOTTOMRIGHT", -1, 1)
+    local bw, bh = A.LayPhoto(paper, picture, p.photo, pw, ph, A.PhotoAngle(p.t))
+    paper:SetPoint("CENTER"); picture:SetPoint("CENTER")
     block.solid, block.cjMoment = true, p.t -- (the book's click opens the card: JournalBookUI.lua)
-    ctx.Place(block, x + math.floor((width - w - 2) / 2), y - 4, w + 2, h + 2)
-    return h + 2 + 4 + 8
+    ctx.Place(block, x + math.floor((width - bw) / 2), y - 4, bw, bh)
+    return bh + 4 + 8
 end
 
 -- A line of yours set off by a thin red rule on its left.

@@ -29,7 +29,7 @@ C.MAX = 12                  -- books kept at once (the oldest goes first)
 C.SKIP = {bookRead = true, bookPins = true, bookPinsRestored = true, bookSize = true, bookSpread = true, bookWidth = true, bookHeight = true,
     bookMinimapAngle = true, bookMinimap = true, groupPromptPoint = true, bookNotice = true, bookNoticed = true,
     -- (the Road's points: read by the maps only, and they grow every evening)
-    road = true, roadRecord = true, roadDefaultOn = true, roadSounds = true, deathShots = true, sceneShots = true}
+    road = true, roadRecord = true, roadDefaultOn = true, roadSounds = true, deathShots = true, sceneShots = true, photoTilt = true}
 C.hits, C.misses = 0, 0
 
 local store, order, daysOf = {}, {}, {}

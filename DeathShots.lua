@@ -90,6 +90,74 @@ function A.MomentPicture(t)
     return e and A.ShotPath(e.shot)
 end
 
+-- The print ------------------------------------------------------------------------------
+-- A picture in a chapter, or on its card, is a photo print glued into the book (2026-11-29):
+-- warm off-white paper round the picture, a soft shadow on the page, and in the chapters a
+-- slant of a few degrees, the same for the same moment on every redraw. The art is one
+-- texture made by hand (Media\Photos\print.tga, 512x256; StorageInvestigation\
+-- cj-overnight-20261129\photos\make_print.py): the paper with its shadow baked in, clear
+-- margins all round, and the picture's window in the middle. Texture pixels:
+local PRINT_PATH = "Interface\\AddOns\\CompanionJournal\\Media\\Photos\\print"
+local PRINT = {w = 512, h = 256, paper = {56, 20, 456, 236}, window = {72, 36, 440, 220}, shadow = 8}
+
+A.defaults.photoTilt = true -- (the slant; off, the prints lie straight)
+
+-- The slant of a moment's photo, in radians: up to three degrees either way, seeded by the
+-- moment's time so it never changes between redraws; none with the setting off.
+function A.PhotoAngle(t)
+    if not A.db or A.db.photoTilt == false then return 0 end
+    local n = (math.floor(tonumber(t) or 0) * 7919 + 104729) % 601
+    return (n / 600 * 6 - 3) * math.pi / 180
+end
+
+-- WoW draws upright quads only; a picture turns inside one through the eight corner texture
+-- coordinates. For a texture that would fill `sw` x `sh` on screen unturned, turned by
+-- `angle`: the upright box that holds it (width, height) and the eight coordinates for a quad
+-- of that box, the centre kept. Outside the picture the quad shows nothing: the print's
+-- margins are clear, and a screenshot is set to clamp to clear black. `u`, `v` are the part
+-- of the texture the picture fills (the helper's large copies sit in the top-left of theirs).
+function A.PhotoCoords(sw, sh, angle, u, v)
+    u, v = u or 1, v or 1
+    local c, s = math.cos(angle or 0), math.sin(angle or 0)
+    local bw, bh = math.abs(sw * c) + math.abs(sh * s), math.abs(sw * s) + math.abs(sh * c)
+    local hx, hy = bw / 2, bh / 2
+    local function at(dx, dy) -- (an offset from the quad's centre, y down -> texture coordinates)
+        local px, py = dx * c + dy * s, -dx * s + dy * c
+        return u * (0.5 + px / sw), v * (0.5 + py / sh)
+    end
+    local ulx, uly = at(-hx, -hy)
+    local llx, lly = at(-hx, hy)
+    local urx, ury = at(hx, -hy)
+    local lrx, lry = at(hx, hy)
+    return bw, bh, {ulx, uly, llx, lly, urx, ury, lrx, lry}
+end
+
+-- Lay a picture as a glued print: `paper` and `picture` are two textures of one frame, both
+-- anchored at its centre (the caller anchors them; the paper below the picture). The picture
+-- is `pw` x `ph` on screen, turned by `angle`; `u`, `v` as above. Returns the width and height
+-- the print takes on the page: the turned paper's upright box, with room for its shadow.
+function A.LayPhoto(paper, picture, path, pw, ph, angle, u, v)
+    local win = PRINT.window
+    local sx, sy = pw / (win[3] - win[1]), ph / (win[4] - win[2])
+    local bw, bh, coords = A.PhotoCoords(PRINT.w * sx, PRINT.h * sy, angle)
+    paper:SetTexture(PRINT_PATH)
+    paper:SetTexCoord(unpack(coords))
+    paper:SetSize(bw, bh)
+    local qw, qh, pc = A.PhotoCoords(pw, ph, angle, u, v)
+    picture:SetTexture(path, "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")
+    picture:SetTexCoord(unpack(pc))
+    picture:SetSize(qw, qh)
+    local sheet = PRINT.paper
+    local tw, th = A.PhotoCoords((sheet[3] - sheet[1]) * sx, (sheet[4] - sheet[2]) * sy, angle)
+    return math.ceil(tw), math.ceil(th + PRINT.shadow * sy)
+end
+-- The print's paper and shadow round a picture of this size, unturned (width, height).
+function A.PhotoRoom(pw, ph)
+    local win, sheet = PRINT.window, PRINT.paper
+    local sx, sy = pw / (win[3] - win[1]), ph / (win[4] - win[2])
+    return (sheet[3] - sheet[1]) * sx, (sheet[4] - sheet[2] + PRINT.shadow) * sy
+end
+
 -- The card -------------------------------------------------------------------------------
 local card
 local function Text(parent, font, color, justify)
@@ -108,9 +176,10 @@ local function Make()
     card.title = Text(card, "GameFontNormalLarge", RED)
     if A.BookTitleFont and A.BookTitleFont(20) then card.title:SetFontObject(A.BookTitleFont(20)) end
     card.sub = Text(card, "GameFontNormalSmall", SOFT)
+    -- (the picture as a print: its paper and shadow below, the picture centred on it)
     card.frame = card:CreateTexture(nil, "ARTWORK", nil, 1)
-    card.frame:SetColorTexture(INK[1], INK[2], INK[3], 0.55)
     card.picture = card:CreateTexture(nil, "ARTWORK", nil, 2)
+    card.picture:SetPoint("CENTER", card.frame, "CENTER")
     card.none = Text(card, "GameFontNormalSmall", SOFT)
     card.close = CreateFrame("Button", nil, card)
     card.close:SetSize(20, 20)
@@ -120,7 +189,8 @@ local function Make()
 end
 -- Open a death's card: `death` is a journal line (or a map mark with its time), `owner`
 -- the frame it opens over (the book or the map). With a picture it is as large as the
--- Atlas map, the whole screenshot over the paper (2026-11-22); without, a small card.
+-- Atlas map, the whole screenshot as a print laid on the paper (2026-11-22, the print
+-- 2026-11-29); without, a small card.
 function A.OpenDeathCard(death, owner)
     if not death then return end
     local entry = CARDS[death.k] and death or (death.t and A.DeathEntry(death.t)) or death
@@ -159,12 +229,14 @@ function A.OpenDeathCard(death, owner)
     if path then
         local aspect = large and (u * 2048) / (v * 1024) or 2
         local room = height - top - bottom - 54
-        local pw = math.min(width - 2 * side, room * aspect)
+        -- (the print's paper and shadow take room round the picture: as large as fits)
+        local sheetW, sheetH = A.PhotoRoom(aspect, 1)
+        local pw = math.min((width - 2 * side) / sheetW * aspect, room / sheetH * aspect)
         local ph = pw / aspect
-        card.frame:ClearAllPoints(); card.frame:SetPoint("TOP", card.sub, "BOTTOM", 0, -10); card.frame:SetSize(pw + 2, ph + 2)
-        card.picture:ClearAllPoints(); card.picture:SetPoint("CENTER", card.frame, "CENTER"); card.picture:SetSize(pw, ph)
-        card.picture:SetTexture(path)
-        card.picture:SetTexCoord(0, large and u or 1, 0, large and v or 1)
+        -- (the card's print lies straight: it is looked at, not glued in)
+        local _, bh = A.LayPhoto(card.frame, card.picture, path, pw, ph, 0, large and u or 1, large and v or 1)
+        -- (LayPhoto sized the two textures; the paper's centre goes where its box is centred)
+        card.frame:ClearAllPoints(); card.frame:SetPoint("CENTER", card.sub, "BOTTOM", 0, -8 - bh / 2)
     end
     card.none:ClearAllPoints(); card.none:SetPoint("TOP", card.sub, "BOTTOM", 0, -16)
     card.none:SetShown(path == nil)
