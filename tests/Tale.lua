@@ -596,6 +596,9 @@ do
     -- (a label with a colon is prose without one)
     check(not A.Lore.Display("Excavation Site: Wetlands"):find(":", 1, true), "no colon in a place: " .. A.Lore.Display("Excavation Site: Wetlands"))
     check(A.Lore.Display("City of Dalaran"):find("^the "), "the City of Dalaran takes its article")
+    -- (the stuff an elemental is made of goes small with its kind)
+    check(A.FoeName("Lesser Water Elemental") == "a lesser water elemental", "a lesser water elemental: " .. tostring(A.FoeName("Lesser Water Elemental")))
+    check(A.FoeName("Scarlet Myrmidon") == "a Scarlet myrmidon", "a Scarlet myrmidon keeps the Crusade's name: " .. tostring(A.FoeName("Scarlet Myrmidon")))
 end
 -- 2026-11-29: a place named in the line before is not named again at once.
 do

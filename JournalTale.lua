@@ -5399,6 +5399,22 @@ function T.ComposeParagraphs(out, beats, S, runGroups)
         end
         i = i + 1
     end
+    -- (2026-11-29: a company line that joins, "For a while Haze, a Forsaken paladin, came along with you",
+    -- never closes a paragraph: it opens the next one, where the stranger's time is; a parting still
+    -- closes the one it ends)
+    for i = 1, #blocks - 1 do
+        local b, nxt = blocks[i], blocks[i + 1]
+        if not b.run and not nxt.run and #b.lines >= 2 then
+            local lastN = b.lines[#b.lines]
+            local low = PlainOf(out[lastN]):lower()
+            if beats[lastN] == "company" and not (low:find("went on alone", 1, true) or low:find("own way", 1, true) or low:find("parted", 1, true)) then
+                table.remove(b.lines)
+                b.words = b.words - CountWords(out[lastN])
+                table.insert(nxt.lines, 1, lastN)
+                nxt.words = nxt.words + CountWords(out[lastN])
+            end
+        end
+    end
     -- (round 10, a bonded book: a paragraph never opens on a death; the death closes the one before)
     if S.bonded then
         for i = #blocks, 2, -1 do
@@ -5519,6 +5535,34 @@ function T.TellOnce(person, days, voice, player, brief)
     -- grouping, by day, for the chapter's first line now and then.
     local mySelf = A.SelfPerson and A.SelfPerson((player and player.charKey) or (A.Me and A.Me()))
     local ownJournal = mySelf and type(mySelf.journal) == "table" and mySelf.journal or nil
+    -- (2026-11-29: a crossing the recorder logged as a zeppelin between two lands a goblin boat joins
+    -- (Steamwheedle Port to Powderfuse Port) was the boat, and it landed in a land, not on a continent:
+    -- "the Riverglades", never "the Eastern Kingdoms" for a shore the record's map only files there.
+    -- The telling's own copies: the saved record is never written to.)
+    if ownJournal and A.GoblinBoat then
+        local fixed, changed = {}, false
+        for i, x in ipairs(ownJournal) do
+            local y = x
+            if x.k == "voyage" and x.d == "zeppelin" and x.t then
+                local from, land
+                for _, p in ipairs(ownJournal) do
+                    if p.k == "play" and p.z and p.t then
+                        if p.t <= x.t and (not from or p.t > from.t) then from = p end
+                        if p.t >= x.t and (not land or p.t < land.t) then land = p end
+                    end
+                end
+                local fz, tz = Clean(x.z or (from and from.z) or ""), land and Clean(land.z) or ""
+                if tz ~= "" and A.GoblinBoat(fz, tz) then
+                    y = {}
+                    for k, v in pairs(x) do y[k] = v end
+                    y.d, y.to, y.toZone = "boat", tz, tz
+                    changed = true
+                end
+            end
+            fixed[i] = y
+        end
+        if changed then ownJournal = fixed end
+    end
     -- (the "with" lines of your own journal and the companion's cleaned name, once a telling: for
     -- AloneBefore and each day's crowd check; kept on the teller, TellOnce being at the local limit)
     teller.ownWiths, teller.personClean = {}, Clean(person.name or "")
@@ -9258,8 +9302,13 @@ function T.TellOnce(person, days, voice, player, brief)
                     -- (the wonder of it once in a book, "a beast most people only hear of"; the later ones
                     -- are met plainly, 2026-11-29)
                     local pool = (history.rareN or 0) >= 1 and PB.shared.rareBeastAgain or PB.shared.rareBeast
-                    line = teller:Say("sharedRare", pool, rng, tokens)
-                    if line then history.rareN = (history.rareN or 0) + 1 end
+                    -- (the plain one, "You came across Gul'gash.", says nothing a working chapter wants: it is left
+                    -- out when the day had four hand-ins or a dungeon; a thin day keeps it, 2026-11-29)
+                    if (history.rareN or 0) >= 1 and (#f.quests >= 4 or #f.dungeons > 0) then line = nil
+                    else
+                        line = teller:Say("sharedRare", pool, rng, tokens)
+                        if line then history.rareN = (history.rareN or 0) + 1 end
+                    end
                 elseif e.k == "swim" and e.d and PB.shared.swim then
                     tokens.place = Place(e.d)
                     line = teller:Say("sharedSwim", PB.shared.swim, rng, tokens)
@@ -10511,7 +10560,10 @@ function T.TellOnce(person, days, voice, player, brief)
             end
             -- (2026-11-29: a chapter never opens on the strangers' line, "For a while in Tirisfal Glades, four
             -- strangers travelled with you": the hour and the two open it)
-            if outBeat[1] == "company" and #out >= 2 and PB.openPart then
+            -- (and never on a bare title fallback, "You saw Shipping Label through.", the same way)
+            local bareFirst = (outBeat[1] == "questKey" or outBeat[1] == "quests") and out[1]:find("{q:", 1, true) and CountWords(out[1]) <= 8
+                and (out[1]:find("^%a+ saw {q:") or out[1]:find("^%a+ turned in {q:") or out[1]:find("^%a+ finished {q:") or out[1]:find("^%a+ completed {q:"))
+            if (outBeat[1] == "company" or bareFirst) and #out >= 2 and PB.openPart then
                 local first = nil
                 for _, scene in ipairs(day.scenes or {}) do if scene.kind == "outing" and scene.t and (not first or scene.t < first) then first = scene.t end end
                 local part = PartOf(Hour(first or day.t))
@@ -10519,6 +10571,62 @@ function T.TellOnce(person, days, voice, player, brief)
                     tokens.part = part
                     local opener = teller:Say("openPart" .. part, PB.openPart[part], rng, tokens)
                     if opener then table.insert(out, 1, opener); table.insert(outBeat, 1, "open"); teller.named = true end
+                end
+            end
+            -- (2026-11-29: the counted fire, "It was the tenth fire you had shared", carries the fire itself when
+            -- no line of the chapter tells it)
+            do
+                local fireTold = false
+                for n, l in ipairs(out) do
+                    local low = PlainOf(l):lower()
+                    if outBeat[n] ~= "milestone" and (low:find("fire", 1, true) or low:find("camp", 1, true)) then fireTold = true end
+                end
+                if not fireTold then
+                    for n, l in ipairs(out) do
+                        if outBeat[n] == "milestone" then
+                            local plain = PlainOf(l)
+                            local nth, who = plain:match("^It was the (%a+) fire (%a+) had shared%.$")
+                            local made = plain:match("^That made (.-) fires shared%.$")
+                            if nth and who then
+                                out[n] = S.Carry(l, Cap(who) .. " sat by a fire together, the " .. nth .. " " .. who .. " had shared.")
+                                outBeat[n] = "rest"
+                            elseif made then
+                                out[n] = S.Carry(l, Cap(teller.base.we) .. " sat by a fire together, and that made " .. made .. " fires shared.")
+                                outBeat[n] = "rest"
+                            end
+                        end
+                    end
+                end
+            end
+            -- (2026-11-29: a bare rare-beast line, "You came across Gul'gash.", says nothing a working chapter
+            -- wants: with four lines of work or more it goes; the wonder line of the first one stays)
+            do
+                local work = 0
+                for n = 1, #out do if WORK_BEATS[outBeat[n] or ""] then work = work + 1 end end
+                if work >= 4 then
+                    for n = #out, 1, -1 do
+                        local low = PlainOf(out[n]):lower()
+                        if outBeat[n] == "shared" and CountWords(out[n]) <= 6
+                            and (low:find("came across", 1, true) or low:find("crossed your path", 1, true) or low:find("crossed our path", 1, true)) then
+                            table.remove(out, n); table.remove(outBeat, n)
+                        end
+                    end
+                end
+            end
+            -- (2026-11-29: a crossing and the first sight of the land it reached are one sentence: "Your party
+            -- took the boat across to the Riverglades, where you had never been", never the land twice running)
+            for n = 1, #out - 1 do
+                local a, c = out[n], out[n + 1]
+                local place = a:match(" to ({p:[^}]+})%.$")
+                if place and outBeat[n] == "shared" and outBeat[n + 1] == "shared" then
+                    local lowC = PlainOf(c):lower()
+                    local key = PlainOf(place):gsub("^[Tt]he ", ""):match("^(%S+)")
+                    if key and PlainOf(c):find(key, 1, true) and CountWords(c) <= 12
+                        and (lowC:find("never", 1, true) or lowC:find("new to", 1, true) or lowC:find("first time", 1, true) or lowC:find("had not been", 1, true)) then
+                        out[n] = S.Carry(a, a:sub(1, -2) .. ", where " .. (teller.base.I == "I" and "I" or "you") .. " had never been.")
+                        table.remove(out, n + 1); table.remove(outBeat, n + 1)
+                        break
+                    end
                 end
             end
             T.PlacePolish(out, outBeat, S)
@@ -10553,6 +10661,38 @@ function T.TellOnce(person, days, voice, player, brief)
         end
         if not S.planned and S.Day then runGroups = T.ComposeParagraphs(out, outBeat, S, runGroups) or runGroups end
         if T.DebugLines then T.DebugLines(day, out, outBeat, outT, S, runGroups) end
+        -- (2026-11-29: the title comes from where the evening's substance was, not where the record's
+        -- outing began: a night of Riverglades work that started in Tanaris is "The Riverglades")
+        local zoneTitle = title and titleKey == "shared" and A.JournalPlain(title)
+        local substanceZone
+        if not S.planned and chapterTitle and mainZone and S.Z then
+            local words, mainKey = {}, Clean(mainZone)
+            for i, line in ipairs(out) do
+                local z = S.Z[line]
+                if z and (WORK_BEATS[outBeat[i] or ""] or outBeat[i] == "road") and not (L.Dungeon and L.Dungeon(z)) then
+                    words[Clean(z)] = (words[Clean(z)] or 0) + CountWords(line)
+                end
+            end
+            local best, bestN = nil, 0
+            for z, n in pairs(words) do if n > bestN then best, bestN = z, n end end
+            if T.DebugTitle then T.DebugTitle(title, titleKey, chapterTitle, words, best, bestN, mainKey) end
+            -- (a title that is a land's name, from a first step there, counts as that land)
+            if zoneTitle then
+                local found
+                for z in pairs(words) do if A.JournalPlain(Place(z)):gsub("^[Tt]he ", "") == zoneTitle:gsub("^[Tt]he ", "") then found = z end end
+                if found then mainKey = found elseif not A.JournalPlain(Place(mainZone)):gsub("^[Tt]he ", ""):find(zoneTitle:gsub("^[Tt]he ", ""), 1, true) then best = nil end
+            end
+            if best and best ~= mainKey and bestN >= 40 and bestN >= 2 * (words[mainKey] or 0) then
+                substanceZone = best
+                if not title or zoneTitle then
+                    local p = Place(best)
+                    -- (the land two chapters running is "Back in" the second time)
+                    local again = Recent("zone:" .. best, 0) or (history.lastTitlePlain == A.JournalPlain(p):gsub("^[Tt]he ", "The "))
+                    chapterTitle = ((again and ("Back in " .. p)) or p):gsub("^the ", "The "):gsub("{p:the ", "{p:The ")
+                    titleKey = titleKey or ("zone:" .. best)
+                end
+            end
+        end
         -- (lane C9: a land the chapter never names is no title for it, "Tirisfal Glades, Fourth Day"
         -- over a chapter all in Silverpine; and a day with no main land still has one: the first
         -- place the chapter names)
@@ -10584,6 +10724,8 @@ function T.TellOnce(person, days, voice, player, brief)
                 history.titlesUsed = history.titlesUsed or {}
                 local run = f.dungeons and f.dungeons[1]
                 local new = run and run.name and Place(run.name)
+                -- (2026-11-29: the land the evening's work was in, before the first place a line names)
+                if not new and substanceZone then new = Place(substanceZone) end
                 if not new then
                     -- (a place of the work or the road first, one no earlier chapter is titled by)
                     for pass = 1, 2 do
@@ -10605,7 +10747,14 @@ function T.TellOnce(person, days, voice, player, brief)
                 if new then chapterTitle = (new:gsub("^the ", "The "):gsub("{p:the ", "{p:The ")) end
             end
         end
+        -- (2026-11-29: the same land's name two chapters running is "Back in" the second time, whichever
+        -- rule chose it; the record's outing land and the work's land can differ)
+        if chapterTitle and history.lastTitlePlain and history.lastTitlePlain == A.JournalPlain(chapterTitle)
+            and not chapterTitle:find("^Back in ") and not chapterTitle:find("^Still in ") then
+            chapterTitle = "Back in " .. chapterTitle:gsub("^The ", "the "):gsub("^{p:The ", "{p:the ")
+        end
         if chapterTitle then history.titlesUsed = history.titlesUsed or {}; history.titlesUsed[A.JournalPlain(chapterTitle)] = true end
+        history.lastTitlePlain = chapterTitle and A.JournalPlain(chapterTitle) or nil
         local chapterText = S.planned and T.PlanText(out, outBeat, outT, S.Z, Place, S) or T.Paragraphs(out, outBeat, runGroups)
         if A.JournalAgree then chapterText = A.JournalAgree(chapterText) end
         -- (round 12: a first meeting with nothing done is no chapter of its own in a bonded book; the

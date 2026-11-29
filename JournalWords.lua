@@ -1977,7 +1977,10 @@ local FOE_ADJ = {Young = true, Elder = true, Old = true, Giant = true, Great = t
     Dark = true, Black = true, Grey = true, Gray = true, White = true, Red = true, Green = true, Brown = true,
     Forest = true, Plains = true, Mountain = true, Cave = true, Swamp = true, Jungle = true, Desert = true,
     Frenzied = true, Starving = true, Ravenous = true, Sickly = true, Ancient = true, Rotting = true, Mottled = true,
-    Timber = true, Prairie = true, Coastal = true, Hill = true, Snow = true, Ice = true, Fire = true}
+    Timber = true, Prairie = true, Coastal = true, Hill = true, Snow = true, Ice = true, Fire = true,
+    -- (2026-11-29: the stuff an elemental is made of: "a lesser water elemental", not "a Lesser Water elemental")
+    Water = true, Earth = true, Air = true, Lava = true, Magma = true, Frost = true, Steam = true, Mud = true, Dust = true,
+    Sand = true, Rock = true, Bog = true, Marsh = true, Lake = true, River = true, Sea = true}
 function A.FoeName(name, flag)
     name = tostring(name or ""):gsub("[{}%[%]|]", "")
     if A.FoeNamed(name, flag) then return name end
