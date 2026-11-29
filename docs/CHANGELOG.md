@@ -1,5 +1,13 @@
 # Companion Journal: changes
 
+## 1.60.0 (2026-11-29)
+
+- Pictures in the page are photo prints glued in: a warm paper border, a soft shadow, a slight slant, held by glue, album corners or old tape, the same every time. The large card shows the same print. Setting: "Pictures glued in".
+- The Atlas replay sounds like a pen on paper: the nib scratches while the road draws, dots for flights, and a quiet sound for deaths, levels, campfires, firsts, dungeons, inns, hearths and voyages. Same "Sounds" switch.
+- The new-chapter notice is a slip torn from the book's paper, with the chapter's title, its first words and an ink Read.
+- Your own book: smoother joins and paragraphs, a crossing told once, joins where the party began, the Drowned City as one run, a boss told once, the errand's giver named, no flat one-line sentences.
+- Companion journals: the day line first, runs in order, two deaths in one sentence, places not named twice, chapters named for where the work was, the goblin boat to the Riverglades.
+
 ## 1.59.1 (2026-11-28)
 
 - Fixed: the book stopped with an error after a /reload and at each fishing cast, on days where an errand closed a hand-over told earlier that day.
