@@ -475,7 +475,7 @@ function A.BuildBookWorldSettings(section, category, ui)
         Check("roadSounds", "Sounds when a road replays")
         Check("deathShots", "Pictures of deaths and levels", "Needs Frame Gambit and WoW Helper")
         Check("sceneShots", "Pictures of campfires and new places", "Needs Frame Gambit and WoW Helper")
-        Check("photoTilt", "Pictures at a slant")
+        Check("photoTilt", "Pictures glued in", "At a slant, with corners or tape")
     elseif category == "adding" then
         Group("Groups")
         Check("peopleAutoGroup", "Remember groupmates as acquaintances")

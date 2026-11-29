@@ -123,8 +123,10 @@ local function Photo(ctx, x, y, width, p)
     local ph = math.floor(pw / 2)
     local paper = ctx.Texture(block, "print", "BORDER")
     local picture = ctx.Texture(block, "photo")
-    local bw, bh = A.LayPhoto(paper, picture, p.photo, pw, ph, A.PhotoAngle(p.t))
-    paper:SetPoint("CENTER"); picture:SetPoint("CENTER")
+    -- (the picture and the corners or tape holding the print hang on the paper)
+    local bw, bh, dx, dy = A.LayPhoto(paper, picture, p.photo, pw, ph, A.PhotoAngle(p.t), nil, nil, A.PhotoFixing(p.t),
+        function(key) return ctx.Texture(block, key, "OVERLAY") end)
+    paper:SetPoint("CENTER", dx, dy)
     block.solid, block.cjMoment = true, p.t -- (the book's click opens the card: JournalBookUI.lua)
     ctx.Place(block, x + math.floor((width - bw) / 2), y - 4, bw, bh)
     return bh + 4 + 8

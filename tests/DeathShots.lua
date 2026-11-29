@@ -125,6 +125,8 @@ local function Tex()
     function t:SetTexture(...) self.texture = {...} end
     function t:SetTexCoord(...) self.coords = {...} end
     function t:SetSize(w, h) self.w, self.h = w, h end
+    function t:SetPoint(point, to, _, x, y) self.point, self.pointTo, self.x, self.y = point, to, x, y end
+    function t:ClearAllPoints() end
     return t
 end
 local paper, picture = Tex(), Tex()
@@ -137,4 +139,62 @@ local w2, h2 = A.LayPhoto(paper, picture, "shot", 184, 92, 3 * deg)
 check(w2 > w and h2 > h and picture.w > 184, "turned: a little more room, the picture's box grown")
 local roomW, roomH = A.PhotoRoom(2, 1)
 check(math.abs(roomW - 400 / 184) < 1e-9 and math.abs(roomH - 224 / 184) < 1e-9, "the print's room per picture pixel")
+-- 12. How a print is held (round 2): the same for the same moment, a mix over many moments
+-- (plain, corners, tape), varied inside each kind, plain with the setting off.
+local kindsSeen, fours, darks, pairs_, tilts = {}, 0, 0, 0, {}
+for t = 1795168851, 1795168851 + 199 do
+    local f = A.PhotoFixing(t)
+    kindsSeen[f.kind] = (kindsSeen[f.kind] or 0) + 1
+    if f.kind == "corners" then fours = fours + (f.four and 1 or 0); darks = darks + (f.dark and 1 or 0) end
+    if f.kind == "tape" then pairs_ = pairs_ + (f.pair and 1 or 0); tilts[string.format("%.3f", f.tilt)] = true end
+end
+check(kindsSeen.plain and kindsSeen.corners and kindsSeen.tape, "plain, corners and tape all appear")
+check(kindsSeen.plain > 40 and kindsSeen.corners > 30 and kindsSeen.tape > 30, "a mix, none rare: " .. kindsSeen.plain .. "/" .. kindsSeen.corners .. "/" .. kindsSeen.tape)
+check(fours > 0 and fours < kindsSeen.corners and darks > 0 and darks < kindsSeen.corners, "two or four corners, kraft or dark")
+local tiltKinds = 0
+for _ in pairs(tilts) do tiltKinds = tiltKinds + 1 end
+check(pairs_ > 0 and pairs_ < kindsSeen.tape and tiltKinds >= 5, "one strip or two, each askew its own way")
+local f1 = A.PhotoFixing(1795168851)
+check(f1.kind == A.PhotoFixing(1795168851).kind and f1.four == A.PhotoFixing(1795168851).four, "the same moment, held the same way every time")
+A.db.photoTilt = false
+check(A.PhotoFixing(1795168851).kind == "plain", "off: plain")
+A.db.photoTilt = nil
+-- 13. Laying the pieces: corners sit inside the paper (no more room), tape at the top sticks
+-- out (more room above, the paper offset down); each piece a cell of the sheet with eight
+-- coordinates inside its cell; no pieces without a fixing or when plain.
+local given = {}
+local function More(key) local t = Tex(); given[#given + 1] = t; t.key = key; return t end
+local function Reset() given = {}; paper, picture = Tex(), Tex() end
+Reset()
+local w0, h0, dx0, dy0 = A.LayPhoto(paper, picture, "shot", 184, 92, 0, nil, nil, {kind = "plain"}, More)
+check(#given == 0 and w0 == 200 and h0 == 112 and dx0 == 0 and dy0 == 2, "plain: no pieces, the paper 2 px above the box's centre (the shadow below)")
+check(picture.point == "CENTER" and picture.pointTo == paper, "the picture hangs on the paper")
+Reset()
+local w4, h4 = A.LayPhoto(paper, picture, "shot", 184, 92, 0, nil, nil, {kind = "corners", four = true, dark = true}, More)
+check(#given == 4 and w4 == 200 and h4 == 112, "four corners inside the paper: the same room")
+check(given[1].texture[1]:find("Photos\\mounts", 1, true) and #given[1].coords == 8, "a corner from the sheet")
+local inCell = true
+for _, g in ipairs(given) do for i = 1, 8, 2 do if g.coords[i] < 0 or g.coords[i] > 1 or g.coords[i + 1] < 0.25 or g.coords[i + 1] > 0.5 then inCell = false end end end
+check(inCell, "dark corners: coordinates in the sheet's second row")
+check(given[1].x < 0 and given[1].y > 0 and given[4].x > 0 and given[4].y < 0, "the first corner top-left, the fourth bottom-right")
+check(math.abs(given[1].x + (100 - 7)) < 1e-6 and math.abs(given[1].y - (54 - 7)) < 1e-6, "a corner's right angle on the paper's corner (14 px legs at this size)")
+Reset()
+local w2b, h2b = A.LayPhoto(paper, picture, "shot", 184, 92, 0, nil, nil, {kind = "corners", four = false}, More)
+check(#given == 2 and w2b == 200 and h2b == 112 and given[1].y > 0 and given[2].y > 0, "two corners, both at the top")
+Reset()
+local wt, ht, _, dyt = A.LayPhoto(paper, picture, "shot", 184, 92, 0, nil, nil, {kind = "tape", variant = 1, tilt = 0}, More)
+check(#given == 1 and wt == 200 and ht == 117 and dyt < 0, "one strip of tape at the top: 5 px more above, the paper offset down")
+check(math.abs(given[1].y - 54) < 1e-6 and given[1].x == 0 and math.abs(given[1].w - 51) < 1e-6 and math.abs(given[1].h - 11) < 1e-6, "the strip across the top edge, its quad just the strip")
+local tapeIn = true
+for i = 1, 8, 2 do if given[1].coords[i] < 0 or given[1].coords[i] > 0.5 or given[1].coords[i + 1] < 0.5 or given[1].coords[i + 1] > 0.75 then tapeIn = false end end
+check(tapeIn, "the strip's coordinates inside its own cell")
+Reset()
+local _, hp = A.LayPhoto(paper, picture, "shot", 184, 92, 0, nil, nil, {kind = "tape", variant = 2, pair = true, tilt = 6 * deg}, More)
+check(#given == 2 and given[1].x < 0 and given[2].x > 0 and hp > ht, "two strips near the ends, askew: a little more room")
+Reset()
+local wa, ha = A.LayPhoto(paper, picture, "shot", 184, 92, 3 * deg, nil, nil, {kind = "corners", four = true}, More)
+check(#given == 4 and wa > 200 and ha > 112 and math.abs(given[1].x) < 93 and given[1].y > 47, "turned: the corners follow the paper")
+Reset()
+A.LayPhoto(paper, picture, "shot", 184, 92, 0)
+check(#given == 0, "no fixing asked: no pieces")
 print("DeathShots: " .. checks .. " checks passed")

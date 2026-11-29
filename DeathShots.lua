@@ -100,7 +100,27 @@ end
 local PRINT_PATH = "Interface\\AddOns\\CompanionJournal\\Media\\Photos\\print"
 local PRINT = {w = 512, h = 256, paper = {56, 20, 456, 236}, window = {72, 36, 440, 220}, shadow = 8}
 
-A.defaults.photoTilt = true -- (the slant; off, the prints lie straight)
+-- How a print is held to the page (round 2): a sheet of pieces (Media\Photos\mounts.tga,
+-- 256x256, make_mounts.py), each in the middle of its cell with clear margins: kraft and dark
+-- photo corners in the four orientations (rows 0 and 1, cells of 64, the right angle 14 px
+-- from the cell's centre, legs of 28), and two strips of old tape (row 2, cells 128x64).
+local MOUNTS_PATH = "Interface\\AddOns\\CompanionJournal\\Media\\Photos\\mounts"
+local MOUNTS = {w = 256, h = 256, corner = {cell = 64, leg = 28, inset = 14},
+    tape = {{x = 0, y = 128, w = 128, h = 64, length = 100, height = 20}, {x = 128, y = 128, w = 128, h = 64, length = 88, height = 18}}}
+
+A.defaults.photoTilt = true -- (the slant and the corners or tape; off, the prints lie straight and bare)
+
+-- How a moment's print is held: the glue alone (plain), photo corners (the top two or all
+-- four, kraft or dark) or tape (one strip at the top, or one near each end, each a little
+-- askew), seeded by the moment's time like its slant; plain with the setting off.
+-- -> {kind = "plain" | "corners" | "tape", four, dark, pair, variant, tilt}
+function A.PhotoFixing(t)
+    if not A.db or A.db.photoTilt == false then return {kind = "plain"} end
+    local n = (math.floor(tonumber(t) or 0) * 104729 + 7919) % 1000
+    if n < 400 then return {kind = "plain"} end
+    if n < 700 then return {kind = "corners", four = n % 2 == 0, dark = n % 5 < 2} end
+    return {kind = "tape", pair = n % 3 == 0, variant = n % 2 + 1, tilt = ((n % 7) - 3) / 3 * 8 * math.pi / 180}
+end
 
 -- The slant of a moment's photo, in radians: up to three degrees either way, seeded by the
 -- moment's time so it never changes between redraws; none with the setting off.
@@ -116,10 +136,13 @@ end
 -- of that box, the centre kept. Outside the picture the quad shows nothing: the print's
 -- margins are clear, and a screenshot is set to clamp to clear black. `u`, `v` are the part
 -- of the texture the picture fills (the helper's large copies sit in the top-left of theirs).
-function A.PhotoCoords(sw, sh, angle, u, v)
+-- `qw`, `qh` ask for a quad of that size instead of the whole box (a piece drawn in the middle
+-- of a larger cell: the quad holds the piece, never reaches its neighbours).
+function A.PhotoCoords(sw, sh, angle, u, v, qw, qh)
     u, v = u or 1, v or 1
     local c, s = math.cos(angle or 0), math.sin(angle or 0)
     local bw, bh = math.abs(sw * c) + math.abs(sh * s), math.abs(sw * s) + math.abs(sh * c)
+    if qw and qh then bw, bh = qw, qh end
     local hx, hy = bw / 2, bh / 2
     local function at(dx, dy) -- (an offset from the quad's centre, y down -> texture coordinates)
         local px, py = dx * c + dy * s, -dx * s + dy * c
@@ -132,24 +155,76 @@ function A.PhotoCoords(sw, sh, angle, u, v)
     return bw, bh, {ulx, uly, llx, lly, urx, ury, lrx, lry}
 end
 
--- Lay a picture as a glued print: `paper` and `picture` are two textures of one frame, both
--- anchored at its centre (the caller anchors them; the paper below the picture). The picture
--- is `pw` x `ph` on screen, turned by `angle`; `u`, `v` as above. Returns the width and height
--- the print takes on the page: the turned paper's upright box, with room for its shadow.
-function A.LayPhoto(paper, picture, path, pw, ph, angle, u, v)
-    local win = PRINT.window
+-- Lay a picture as a glued print: `paper` and `picture` are two textures of one frame; the
+-- caller anchors the paper's centre, the picture and the pieces that hold the print hang on
+-- the paper. The picture is `pw` x `ph` on screen, turned by `angle`; `u`, `v` as above.
+-- `fixing` (A.PhotoFixing) says how the print is held, `more(key)` gives a texture for each
+-- piece (above the picture). Returns the width and height the print takes on the page (the
+-- turned paper's upright box with its shadow and any tape sticking out) and the offset
+-- (x, y up) at which the paper's centre sits from that box's centre.
+function A.LayPhoto(paper, picture, path, pw, ph, angle, u, v, fixing, more)
+    local win, sheet = PRINT.window, PRINT.paper
     local sx, sy = pw / (win[3] - win[1]), ph / (win[4] - win[2])
+    angle = angle or 0
+    local c, s = math.cos(angle), math.sin(angle)
+    -- (what is drawn, as upright boxes about the paper's centre, y down; their union is the room)
+    local minx, miny, maxx, maxy
+    local function drawn(cx, cy, w, h)
+        minx, maxx = math.min(minx or cx, cx - w / 2), math.max(maxx or cx, cx + w / 2)
+        miny, maxy = math.min(miny or cy, cy - h / 2), math.max(maxy or cy, cy + h / 2)
+    end
     local bw, bh, coords = A.PhotoCoords(PRINT.w * sx, PRINT.h * sy, angle)
     paper:SetTexture(PRINT_PATH)
     paper:SetTexCoord(unpack(coords))
     paper:SetSize(bw, bh)
+    local tw, th = A.PhotoCoords((sheet[3] - sheet[1]) * sx, (sheet[4] - sheet[2]) * sy, angle)
+    drawn(0, PRINT.shadow * sy / 2, tw, th + PRINT.shadow * sy)
     local qw, qh, pc = A.PhotoCoords(pw, ph, angle, u, v)
     picture:SetTexture(path, "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")
     picture:SetTexCoord(unpack(pc))
     picture:SetSize(qw, qh)
-    local sheet = PRINT.paper
-    local tw, th = A.PhotoCoords((sheet[3] - sheet[1]) * sx, (sheet[4] - sheet[2]) * sy, angle)
-    return math.ceil(tw), math.ceil(th + PRINT.shadow * sy)
+    picture:ClearAllPoints(); picture:SetPoint("CENTER", paper, "CENTER")
+    -- The pieces: each a cell of the sheet, turned with the print (tape a little more, its
+    -- own way), its quad just the piece's own turned box so it never shows a neighbour; placed
+    -- where its spot on the unturned print lands once turned.
+    local hw, hh = (sheet[3] - sheet[1]) * sx / 2, (sheet[4] - sheet[2]) * sy / 2
+    local pieces = 0
+    local function piece(cell, px, py, own, drawnW, drawnH)
+        pieces = pieces + 1
+        local tex = more("mount" .. pieces)
+        local a = angle + (own or 0)
+        local ew, eh = A.PhotoCoords(drawnW * sx, drawnH * sx, a)
+        local w, h, cc = A.PhotoCoords(cell.w * sx, cell.h * sx, a, 1, 1, ew + 2 * sx, eh + 2 * sx)
+        for i = 1, 8, 2 do cc[i] = (cell.x + cc[i] * cell.w) / MOUNTS.w; cc[i + 1] = (cell.y + cc[i + 1] * cell.h) / MOUNTS.h end
+        tex:SetTexture(MOUNTS_PATH)
+        tex:SetTexCoord(unpack(cc))
+        tex:SetSize(w, h)
+        local dx, dy = px * c - py * s, px * s + py * c
+        tex:ClearAllPoints(); tex:SetPoint("CENTER", paper, "CENTER", dx, -dy)
+        drawn(dx, dy, ew, eh)
+    end
+    if fixing and more and fixing.kind == "corners" then
+        local k, inset = MOUNTS.corner, MOUNTS.corner.inset * sx
+        local row = fixing.dark and k.cell or 0
+        local spots = {{-hw + inset, -hh + inset}, {hw - inset, -hh + inset}}
+        if fixing.four then spots[3], spots[4] = {-hw + inset, hh - inset}, {hw - inset, hh - inset} end
+        for i, spot in ipairs(spots) do
+            piece({x = (i - 1) * k.cell, y = row, w = k.cell, h = k.cell}, spot[1], spot[2], 0, k.leg, k.leg)
+        end
+    elseif fixing and more and fixing.kind == "tape" then
+        local tilt = fixing.tilt or 0
+        local function strip(variant, px, own)
+            local cell = MOUNTS.tape[variant] or MOUNTS.tape[1]
+            piece(cell, px, -hh, own, cell.length, cell.height)
+        end
+        if fixing.pair then
+            strip(fixing.variant, -hw * 0.55, tilt); strip(fixing.variant == 1 and 2 or 1, hw * 0.55, -tilt * 0.6)
+        else
+            strip(fixing.variant, 0, tilt)
+        end
+    end
+    local mx, my = (minx + maxx) / 2, (miny + maxy) / 2
+    return math.ceil(maxx - minx), math.ceil(maxy - miny), -mx, my
 end
 -- The print's paper and shadow round a picture of this size, unturned (width, height).
 function A.PhotoRoom(pw, ph)
@@ -179,7 +254,7 @@ local function Make()
     -- (the picture as a print: its paper and shadow below, the picture centred on it)
     card.frame = card:CreateTexture(nil, "ARTWORK", nil, 1)
     card.picture = card:CreateTexture(nil, "ARTWORK", nil, 2)
-    card.picture:SetPoint("CENTER", card.frame, "CENTER")
+    card.mounts = {} -- (the corners or tape that hold the print, made as needed)
     card.none = Text(card, "GameFontNormalSmall", SOFT)
     card.close = CreateFrame("Button", nil, card)
     card.close:SetSize(20, 20)
@@ -226,6 +301,7 @@ function A.OpenDeathCard(death, owner)
     card.title:ClearAllPoints(); card.title:SetPoint("TOP", 0, -top + 4); card.title:SetWidth(width - 2 * side - 40)
     card.sub:ClearAllPoints(); card.sub:SetPoint("TOP", card.title, "BOTTOM", 0, -4)
     card.picture:SetShown(path ~= nil); card.frame:SetShown(path ~= nil)
+    for _, mount in pairs(card.mounts) do mount:Hide() end
     if path then
         local aspect = large and (u * 2048) / (v * 1024) or 2
         local room = height - top - bottom - 54
@@ -233,10 +309,16 @@ function A.OpenDeathCard(death, owner)
         local sheetW, sheetH = A.PhotoRoom(aspect, 1)
         local pw = math.min((width - 2 * side) / sheetW * aspect, room / sheetH * aspect)
         local ph = pw / aspect
-        -- (the card's print lies straight: it is looked at, not glued in)
-        local _, bh = A.LayPhoto(card.frame, card.picture, path, pw, ph, 0, large and u or 1, large and v or 1)
-        -- (LayPhoto sized the two textures; the paper's centre goes where its box is centred)
-        card.frame:ClearAllPoints(); card.frame:SetPoint("CENTER", card.sub, "BOTTOM", 0, -8 - bh / 2)
+        -- (the card's print lies straight, held as it is in the chapter: it is looked at, not glued in)
+        local function Mount(key)
+            local tex = card.mounts[key]
+            if not tex then tex = card:CreateTexture(nil, "ARTWORK", nil, 3); card.mounts[key] = tex end
+            tex:Show()
+            return tex
+        end
+        local _, bh, dx, dy = A.LayPhoto(card.frame, card.picture, path, pw, ph, 0, large and u or 1, large and v or 1, A.PhotoFixing(entry.t), Mount)
+        -- (LayPhoto sized the textures; the paper's centre sits at its offset in the print's box)
+        card.frame:ClearAllPoints(); card.frame:SetPoint("CENTER", card.sub, "BOTTOM", dx, -8 - bh / 2 + dy)
     end
     card.none:ClearAllPoints(); card.none:SetPoint("TOP", card.sub, "BOTTOM", 0, -16)
     card.none:SetShown(path == nil)
