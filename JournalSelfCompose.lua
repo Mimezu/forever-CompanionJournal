@@ -402,7 +402,9 @@ local function Select(ctx, lines, inRun, episodes, D)
     end
     if A.TellStep then A.TellStep() end
     Sel.Peaks(sel)
+    if A.TellStep then A.TellStep() end
     Sel.Choose(sel)
+    if A.TellStep then A.TellStep() end
     Sel.Persons(sel)
     -- (lane O8, the player on Pyrewood: a stay of quest work in one place with deaths inside it and a
     -- fight-type quest, an ambush, a council, a named group fought beside, is an ADVENTURE: the fight
@@ -615,6 +617,7 @@ local function Select(ctx, lines, inRun, episodes, D)
     -- 2. What was decided, back on the lines. A grouped line's kept acts are lines of their own
     -- (Sel.Work: a sentence a piece, or two under one giver; an act told in its account comes
     -- in those words), each at its act's time; a scene told short keeps its act; the rest goes.
+    if A.TellStep then A.TellStep() end
     local said, lastText, added = hp.text or "", nil, {}
     for _, it in ipairs(items) do
         local l = it.line
