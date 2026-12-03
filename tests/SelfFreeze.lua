@@ -131,5 +131,38 @@ for _, seed in ipairs({4242, 77, 1913, 20261111}) do
         end
     end
 end
+-- (2026-12-03) A telling never writes into the days it tells. A dungeon run over several stays
+-- (in, the ghost run out, in again) is told as one stretch; joining the others into the first
+-- once grew that stay's own lines inside the days: the same days told twice read the run twice
+-- over, and the kept days never matched a fresh book, so nothing was ever kept.
+do
+    local function Scene(t, e, name)
+        return {kind = "outing", zone = "Wailing Caverns", t = t, e = e, events = {}, quests = {{title = name}},
+            questCount = 1, gather = {Copper = 1}, craft = {}, bosses = {{name = name}},
+            entries = {{k = "boss", t = t + 10, d = name}}, with = {{name = "Dahlia", seconds = 600}}}
+    end
+    local function Stretch(scene)
+        return {scene = scene, zone = scene.zone, t = scene.t, e = scene.e, events = {}, quests = scene.quests,
+            questCount = scene.questCount, gather = scene.gather, craft = scene.craft, bosses = scene.bosses,
+            entries = scene.entries, with = scene.with}
+    end
+    local s1, s2, s3 = Scene(1000, 2000, "Kresh"), Scene(2100, 2200, "Skum"), Scene(2300, 3000, "Mutanus the Devourer")
+    local run = {dungeon = "Wailing Caverns", scenes = {s1, s3}, between = {s2}}
+    local function Sizes()
+        local out = {}
+        for _, sc in ipairs({s1, s2, s3}) do
+            out[#out + 1] = #sc.entries .. "," .. #sc.bosses .. "," .. #sc.quests .. "," .. sc.gather.Copper .. "," .. #sc.with .. "," .. sc.with[1].seconds
+        end
+        return table.concat(out, "|")
+    end
+    local was = Sizes()
+    local joined = ST.JoinDungeonRuns({Stretch(s1), Stretch(s2), Stretch(s3)}, {run})
+    check(#joined == 1, "one run, one stretch")
+    check(#joined[1].entries == 3 and #joined[1].bosses == 2 and joined[1].gather.Copper == 2, "the run holds every stay's lines")
+    check(joined[1].with[1].seconds == 1800, "time together adds up over the run")
+    check(Sizes() == was, "the stays in the days are as they were")
+    ST.JoinDungeonRuns({Stretch(s1), Stretch(s2), Stretch(s3)}, {run})
+    check(#s1.entries == 1 and s1.with[1].seconds == 600, "joined again from the same days: the same run")
+end
 check(lives >= 4, "enough lives with days to keep (" .. lives .. ")")
 print(assertions .. " checks passed (" .. lives .. " tellings)")

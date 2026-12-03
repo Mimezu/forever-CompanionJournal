@@ -486,6 +486,22 @@ end
 -- event marked `retry` (`wipe` when the try before ended on deaths), told as "we went back
 -- down", never as a new entry with the lore of the place again.
 local RUN_KEEP = {pdeath = true, death = true, rez = true}
+-- (a stretch shares its lists with its scene in the days: the run's first stretch gets lists of
+-- its own before the others are joined to it, so a telling never writes into the days. Writing
+-- there told a run twice over on a second telling and kept the finished chapters from being kept,
+-- JournalSelfFreeze.lua; 2026-12-03)
+local function Copied(list)
+    local c = {}
+    for k, v in pairs(list) do c[k] = v end
+    return c
+end
+local function OwnLists(s)
+    s.entries, s.bosses, s.quests = Copied(s.entries), Copied(s.bosses), Copied(s.quests)
+    s.gather, s.craft = Copied(s.gather), Copied(s.craft)
+    local with = {}
+    for i, w in ipairs(s.with) do with[i] = type(w) == "table" and Copied(w) or w end
+    s.with = with
+end
 function ST.JoinDungeonRuns(stretches, runs)
     for _, run in ipairs(runs or {}) do
         local member = {}
@@ -497,6 +513,7 @@ function ST.JoinDungeonRuns(stretches, runs)
             local kind = s.scene and member[s.scene]
             if kind == "run" and not first then
                 first, i = s, i + 1
+                OwnLists(first)
             elseif kind and first then
                 for _, e in ipairs(s.events) do if kind == "run" or RUN_KEEP[e.k] then first.events[#first.events + 1] = e end end
                 for _, x in ipairs(s.entries) do first.entries[#first.entries + 1] = x end
@@ -511,7 +528,7 @@ function ST.JoinDungeonRuns(stretches, runs)
                 for _, w in ipairs(s.with) do
                     local known
                     for _, mine in ipairs(first.with) do if mine.name == w.name then known = mine end end
-                    if known then known.seconds = (known.seconds or 0) + (w.seconds or 0) else first.with[#first.with + 1] = w end
+                    if known then known.seconds = (known.seconds or 0) + (w.seconds or 0) else first.with[#first.with + 1] = type(w) == "table" and Copied(w) or w end
                 end
                 first.e, first.open = math.max(first.e, s.e), s.open
                 table.remove(stretches, i)
