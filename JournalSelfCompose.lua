@@ -2141,7 +2141,7 @@ function C.Apply(ctx)
     end
     -- the craft sentence of the chapter: the night's end's when it is a real batch, else the largest
     do
-        local best, second
+        local best
         local function Count(l)
             if l.meta.count then return l.meta.count end
             local n = 0
@@ -2430,7 +2430,7 @@ function C.Apply(ctx)
     do
         local l = lines[1]
         local plain = Plain(l.text)
-        local part, place = plain:match("^I spent the (%a+) in (.+)%.$")
+        local part = plain:match("^I spent the (%a+) in (.+)%.$")
         if part and ctx.day and ctx.day.scenes then
             local total = (D.e or 0) - (D.t or 0)
             local first = episodes[1]
@@ -5121,7 +5121,6 @@ function C.Apply(ctx)
     -- 7. Write back, one paragraph id per scene.
     -- (a level number is said once a chapter: a line of the composer's that repeats one goes)
     do
-        local seen = {}
         for _, p in ipairs(paragraphs) do
             for i = #p.lines, 1, -1 do
                 local l = p.lines[i]

@@ -5435,15 +5435,7 @@ function ST.Tell(person, days, brief, retell, capture)
                     st.dungeonNow = nil
                 end
                 -- The quests ("there" would point at a dungeon just told).
-                local function Here(list)
-                    local lastLine = out[#out] or ""
-                    if not (st.dungeonSaid or lastLine:find(" there", 1, true)) or not list then return list end
-                    local kept = {}
-                    for _, line in ipairs(list) do if not line:find(" there", 1, true) then kept[#kept + 1] = line end end
-                    return #kept > 0 and kept or list
-                end
                 -- A quest with a story (Lore): why it was asked, or what came of it, once a life.
-                local selectedQuests = {}
                 local questPlaces = {}
                 local function AnchorQuestPlace(start, quest, at)
                     if not quest or not out[start + 1] then return end

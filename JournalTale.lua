@@ -6141,7 +6141,7 @@ function T.TellOnce(person, days, voice, player, brief)
         local today = DayNumber(day.t)
         local together = Together(f)
         local gap = history.lastDay and (today - history.lastDay) or nil
-        local cadence, usual = Cadence(history.gaps)
+        local cadence = Cadence(history.gaps)
         local level = f.plEnd or f.plStart
         local theirLevel = f.olLast or f.ol or f.levels[#f.levels]
         -- Older lines have no level of yours: judge the danger by theirs.

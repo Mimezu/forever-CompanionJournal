@@ -3408,13 +3408,6 @@ local function FocusRows()
     end
     return list
 end
-local function Scroll(page, delta)
-    if page and page.turn then page.turn(delta > 0 and 1 or -1); return end
-    local scroll = page and page.scroll
-    if not scroll then return end
-    local range = scroll:GetVerticalScrollRange() or 0
-    scroll:SetVerticalScroll(math.max(0, math.min(range, (scroll:GetVerticalScroll() or 0) + delta)))
-end
 -- The gamepad (2026-11-28): the bookmarks are the way around. D-pad up/down move along a
 -- column of them (a gold wash on the one in hand), left/right go to the column on that side
 -- (on the Companions or NPCs page, the list sits between the two); A opens. LB/RB turn

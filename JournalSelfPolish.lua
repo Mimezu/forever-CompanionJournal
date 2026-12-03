@@ -111,7 +111,6 @@ end
 
 -- 2. Alone until someone joined ---------------------------------------------------------------
 local TRAVEL = {"left", "went", "came", "flew", "rode", "took", "crossed", "made", "headed", "set", "stopped", "spent", "passed", "stayed", "rested", "walked"}
-local function JoinedMe(text) return text:find(" joined me") or text:find(" caught up with me") end
 function P.Alone(sentence, nextSentence, afterNext)
     local verb = sentence:match("^We (%a+) ")
     if not verb then return nil end
