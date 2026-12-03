@@ -1,5 +1,12 @@
 # Companion Journal: changes
 
+## 1.60.1 (2026-12-03)
+
+- Smoother play: a new line in your own journal no longer re-tells the whole book in the background. Finished chapters are kept as intended (the dungeon-run join wrote into the days, so they never matched). About 4x less background work per line.
+- Fixed: a book told twice from the same days told a dungeon run twice over ("the deviate spawn ... and the deviate spawn").
+- Less memory: two tellings kept per book instead of up to twelve.
+- Settings labels in a few words ("Display names", "Tooltip notes", "Last seen", "Replay sounds").
+
 ## 1.60.0 (2026-11-29)
 
 - Pictures in the page are photo prints glued in: a warm paper border, a soft shadow, a slight slant, held by glue, album corners or old tape, the same every time. The large card shows the same print. Setting: "Pictures glued in".
