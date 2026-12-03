@@ -150,4 +150,24 @@ local off1, off2 = Kept(false), Kept(false)
 check(off1 ~= off2, "off: told on every open")
 C.ON = true
 
+-- 9. A book keeps its newest telling and the one before; older ones of the same book go (each
+-- held its days: with a new line every few seconds of play, twelve of them stacked up).
+do
+    C.Clear()
+    local told = 0
+    local person = {charKey = "versions", journal = {}}
+    local function Tell() told = told + 1; return {n = told} end
+    local function Book(stamp) A.db.versionStamp = stamp; return C.Told("self", person, {}, {}, Tell) end
+    Book(1); Book(2); Book(3)
+    check(told == 3, "three versions told")
+    Book(2)
+    check(told == 3, "the version before is kept")
+    Book(3)
+    check(told == 3, "the newest is kept")
+    Book(1)
+    check(told == 4, "an older version of the same book is gone")
+    A.db.versionStamp = nil
+    C.Clear()
+end
+
 print(assertions .. " checks passed")

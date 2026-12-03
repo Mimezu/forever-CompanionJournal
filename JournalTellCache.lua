@@ -134,8 +134,25 @@ local function Identity(kind, person, args)
     return table.concat(buf)
 end
 C.Identity = Identity
+-- A book keeps its newest telling and the one before (a setting switched back is told at once);
+-- older ones are dropped: the saved data never goes back to them, and each held its days (about
+-- 2 MB for a long own book; with every new line while you play, twelve of them stacked up).
+local before = {}
+local function Forget(key)
+    for _, k in pairs(latest) do if k == key then return end end
+    for _, k in pairs(before) do if k == key then return end end
+    store[key], daysOf[key] = nil, nil
+    for i = #order, 1, -1 do if order[i] == key then table.remove(order, i) end end
+end
+local function Point(ident, key)
+    local old = latest[ident]
+    if old == key then return end
+    local gone = before[ident]
+    latest[ident], before[ident] = key, old
+    if gone and gone ~= key and gone ~= old then Forget(gone) end
+end
 local function Remember(key, stories, ident, days)
-    if ident then latest[ident] = key end
+    if ident then Point(ident, key) end
     if not store[key] then order[#order + 1] = key end
     store[key] = stories
     if days then daysOf[key] = days end
@@ -301,7 +318,7 @@ local function Checker(kind, person, args, ident, gather, tell)
         me.keyYield = nil
         if store[key] then
             if not daysOf[key] then daysOf[key] = days end
-            if latest[ident] ~= key then latest[ident] = key; me.changed = true end
+            if latest[ident] ~= key then Point(ident, key); me.changed = true end
             return nil
         end
         C.misses = C.misses + 1
@@ -358,6 +375,6 @@ function C.WarmSelf(person, days, brief)
 end
 
 function C.Clear()
-    store, order, latest, daysOf, retold, failed = {}, {}, {}, {}, {}, {}
+    store, order, latest, daysOf, retold, failed, before = {}, {}, {}, {}, {}, {}, {}
     -- (a telling running now goes on to its end, so no teller is left half way; it is kept)
 end
