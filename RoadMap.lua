@@ -47,7 +47,7 @@ local state = {mode = "story", speed = 1}
 -- bell for a level, a fire, air through a new place, stone for a dungeon, wood for an inn, a
 -- draught for a hearthstone, water on a hull for a voyage, a breath for a raise, a sheet
 -- smoothed flat when the replay starts and the pen laid down when it ends; the game's own
--- page turn for a new zone. Off with "Sounds when a road replays" (Settings > Recording).
+-- page turn for a new zone. Off with "Replay sounds" (Settings > Recording).
 -- A take that is missing plays nothing; a SOUNDKIT name this client lacks is skipped.
 local MEDIA = "Interface\\AddOns\\CompanionJournal\\Media\\Sounds\\"
 local SOUNDS = { -- kit: the game's own, tried first; takes: our files, one of them at random
