@@ -641,6 +641,7 @@ function A.JournalBook(person)
             end
         end
     end
+    if A.TellStep then A.TellStep() end
     -- A step over a border and back is not a journey: folded away, with what it owes only
     -- to being a stay; a first visit seen only that way moves to the next real stay there.
     -- (2026-11-29: an instance whose map has a name of its own, "Atal'Byzal" inside the Drowned City:
@@ -669,6 +670,7 @@ function A.JournalBook(person)
         end
     end
     local skip, moved = FoldFlickers(outings, entries)
+    if A.TellStep then A.TellStep() end
     -- A zone crossed on the way somewhere else is not a stop: folded into the stay before,
     -- with only the going itself (voyage, flight, hearthstone, a first crossing) kept.
     local rehome = FoldTransit(outings, entries, skip, moved)
@@ -695,6 +697,7 @@ function A.JournalBook(person)
         end)
     end
     entries = told
+    if A.TellStep then A.TellStep() end
     local outingIndex = OutingIndex(outings)
     -- Your own journal: who of your list was with you, stretch by stretch
     -- (a companion for at least five minutes of it).
@@ -718,8 +721,10 @@ function A.JournalBook(person)
             end
         end
     end
+    if A.TellStep then A.TellStep() end
     -- (everyone who travelled with you, list or not: members, partySize, partyMax on each outing)
     MemberSpans(outings, memberLines, now, outingIndex)
+    if A.TellStep then A.TellStep() end
     -- Everything else goes into the outing it happened in, or is a moment.
     local scenes = {}
     for _, outing in ipairs(outings) do scenes[#scenes + 1] = outing end
