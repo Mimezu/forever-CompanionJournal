@@ -317,14 +317,14 @@ function A.CreateBookManager(book,kit)
             else
                 if not p.npc then
                     f:Button('Read journal',PW-158,0,98,function() A.OpenBook(key) end)
-                    local pin=f:Button(kit.IsPinned(key) and 'Pinned' or 'Pin',PW-54,0,54,function() kit.TogglePin(key); A.RefreshBook() end,kit.IsPinned(key)); Tip(pin,kit.IsPinned(key) and 'Remove their bookmark from the side of the book' or 'Keep their journal on a side bookmark (up to six)')
+                    local pin=f:Button(kit.IsPinned(key) and 'Pinned' or 'Pin',PW-54,0,54,function() kit.TogglePin(key); A.RefreshBook() end,kit.IsPinned(key)); Tip(pin,kit.IsPinned(key) and 'Unpin' or 'Side bookmark (six at most)')
                 end
                 f:Text('Display name',0,58,88); f:Edit(p.display,94,54,PW-94,function(v) p.display=v; A.Refresh() end,60,p.name or key)
                 f:Text('Icon',0,90,88)
                 local glyph=f:Button('',94,86,34,function(button) A.PickGlyph(button,A.IconGlyph('people',p),A.IconColor('people',p),function(v) p.glyph=v; A.Refresh() end,true) end)
                 self.iconButton=glyph
-                glyph.icon:ClearAllPoints(); glyph.icon:SetPoint('CENTER'); glyph.icon:SetSize(16,16); glyph.icon:SetTexture(A.GlyphPath(A.IconGlyph('people',p))); glyph.icon:SetVertexColor(unpack(A.IconColor('people',p))); glyph.icon:SetShown(A.IconGlyph('people',p)~='none'); Tip(glyph,'Choose an icon')
-                local colour=f:Button('',134,86,44,function(button) A.PickIconColor('people',button,p) end); colour.swatch:SetColorTexture(unpack(A.IconColor('people',p))); colour.swatch:Show(); Tip(colour,'Choose icon colour')
+                glyph.icon:ClearAllPoints(); glyph.icon:SetPoint('CENTER'); glyph.icon:SetSize(16,16); glyph.icon:SetTexture(A.GlyphPath(A.IconGlyph('people',p))); glyph.icon:SetVertexColor(unpack(A.IconColor('people',p))); glyph.icon:SetShown(A.IconGlyph('people',p)~='none'); Tip(glyph,'Icon')
+                local colour=f:Button('',134,86,44,function(button) A.PickIconColor('people',button,p) end); colour.swatch:SetColorTexture(unpack(A.IconColor('people',p))); colour.swatch:Show(); Tip(colour,'Icon colour')
                 self.colorButton=colour
                 local function Step(d) p.iconSize=math.max(6,math.min(48,(p.iconSize or A.DefaultIconSize(p))+d)); A.Refresh() end
                 f:Button('-',188,86,22,function() Step(-2) end); f:Text(tostring(p.iconSize or A.DefaultIconSize(p)),216,90,26)
@@ -422,9 +422,9 @@ function A.BuildBookWorldSettings(section, category, ui)
             end
             return button
         end
-        WorldCheck("enabled", "Enable Companion Journal")
+        WorldCheck("enabled", "Companion Journal")
         Heading("Nameplates")
-        WorldCheck("peopleIcons", "Show people's icons")
+        WorldCheck("peopleIcons", "People's icons")
         local glyph = PreviewButton("Icon for new people", 4, y, math.min(width, 240), function(button)
             A.PickGlyph(button, db.peopleNewGlyph or "diamond", db.colors.people, function(v) A.SetOption("peopleNewGlyph", v) end, true)
         end)
@@ -433,11 +433,11 @@ function A.BuildBookWorldSettings(section, category, ui)
             glyph.preview:SetTexture(value ~= "none" and A.GlyphPath(value) or "Interface\\Buttons\\UI-GroupLoot-Pass-Up")
             glyph.preview:SetVertexColor(unpack(value ~= "none" and db.colors.people or {1, 1, 1}))
         end
-        Tip(glyph, "Choose the starting icon for a person you add. Their own card can use a different icon.")
+        Tip(glyph, "Their card can change it")
         y = y - 30
         local names = A.Names()
         if names and names.PeopleIconPosition and names.SetPeopleIconPosition then
-            y = ui.Choice(section, y, "Nameplate icon position", {{"left", "Before name"}, {"right", "After name"}, {"same", "With other icons"}},
+            y = ui.Choice(section, y, "Icon position", {{"left", "Before name"}, {"right", "After name"}, {"same", "With other icons"}},
                 function() return names.PeopleIconPosition() end, function(v) names.SetPeopleIconPosition(v) end)
         elseif names then
             -- Older installed bridge versions need a reload to expose setters;
@@ -446,11 +446,11 @@ function A.BuildBookWorldSettings(section, category, ui)
         else
             y = ui.Choice(section, y, "Icon position", {{"left", "Before name"}, {"right", "After name"}}, function() return db.peopleIconPosition or "left" end, function(v) A.SetOption("peopleIconPosition", v) end)
         end
-        if names then WorldCheck("peopleRename", "Use their display name on nameplates") end
-        WorldCheck("peopleTooltip", "Show notes and last seen on tooltips")
+        if names then WorldCheck("peopleRename", "Display names") end
+        WorldCheck("peopleTooltip", "Tooltip notes")
         Heading("Remembering people")
-        WorldCheck("peopleLastSeen", "Remember when and where we met")
-        WorldCheck("peopleRecognize", "Recognize my other characters' people")
+        WorldCheck("peopleLastSeen", "Last seen")
+        WorldCheck("peopleRecognize", "Recognize alts' people")
         Heading("Colours")
         local cell = (width - 8) / 3
         for i, entry in ipairs({{"recognizedCompanion", "Companion"}, {"recognizedAcquaintance", "Acquaintance"}, {"recognizedRival", "Rival"}}) do
@@ -463,23 +463,23 @@ function A.BuildBookWorldSettings(section, category, ui)
                     function() db.colors[key] = hadOwn and original or nil; A.Refresh() end)
             end, true)
             section.updates[#section.updates + 1] = function() swatch.preview:SetColorTexture(unpack(db.colors[key] or {1, 1, 1})) end
-            Tip(swatch, "Choose the colour for a " .. entry[2]:lower() .. " known by another character. Cancel restores the starting colour.")
+            Tip(swatch, "Known by an alt")
         end
         y = y - 30
     elseif category == "recording" then
         Group("Journal")
         Check("peopleJournal", "Record our adventures")
-        Check("journalSeen", "Record when we cross paths", "Needs recording on")
+        Check("journalSeen", "Crossed paths", "Needs recording on")
         Check("moreMoments", "Record more moments", "Your own journal only")
         Check("roadRecord", "Record the road", "For the maps; about 25 KB an evening")
-        Check("roadSounds", "Sounds when a road replays")
-        Check("deathShots", "Pictures of deaths and levels", "Needs Frame Gambit and WoW Helper")
-        Check("sceneShots", "Pictures of campfires and new places", "Needs Frame Gambit and WoW Helper")
+        Check("roadSounds", "Replay sounds")
+        Check("deathShots", "Death and level pictures", "Needs Frame Gambit and WoW Helper")
+        Check("sceneShots", "Campfire and place pictures", "Needs Frame Gambit and WoW Helper")
         Check("photoTilt", "Pictures glued in", "At a slant, with corners or tape")
     elseif category == "adding" then
         Group("Groups")
-        Check("peopleAutoGroup", "Remember groupmates as acquaintances")
-        Check("peopleGroupIcon", "Give new groupmates the group icon")
+        Check("peopleAutoGroup", "Remember groupmates", "As acquaintances")
+        Check("peopleGroupIcon", "Group icon")
         Check("peopleGroupPrompt", "Ask when groupmates leave", "Needs groupmates remembered")
         -- (Preview sits at the end of the style choices' row, the same height as they are.
         -- The section frame is only a holder, so anchor from its left, never its right.)
@@ -496,10 +496,10 @@ function A.BuildBookWorldSettings(section, category, ui)
             previewButton:SetText(A.IsGroupPromptPreview and A.IsGroupPromptPreview() and "Hide preview" or "Preview")
         end
         Group("Campfires")
-        Check("peopleAutoCampfire", "Remember people at my campfire", "No journal; gone after 2 hours")
-        Check("peopleCampfireIcon", "Give them the campfire icon")
+        Check("peopleAutoCampfire", "People at my campfire", "No journal; gone after 2 hours")
+        Check("peopleCampfireIcon", "Campfire icon")
         Group("Elsewhere")
-        Check("peopleMenu", "Add people from right-click menus")
+        Check("peopleMenu", "Add from right-click")
         y = y - 4
         Action("Blocked people", function() A.OpenBookPeople(nil, "blocked") end)
     end

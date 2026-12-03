@@ -62,7 +62,7 @@ function ui.Button(parent, label, action)
 end
 local bottom = A.BuildBookWorldSettings(section, "world", ui); update()
 check(bottom >= -370, "world settings fit a small parchment page: " .. bottom)
-local position = choices["Nameplate icon position"]
+local position = choices["Icon position"]
 check(position and #position.items == 3 and position.get() == "right", "inline choices read the owning Names setting")
 position.set("left")
 check(N.db.peopleIconSide == "left" and namesRefreshes == 1, "position action updates Names and refreshes labels")

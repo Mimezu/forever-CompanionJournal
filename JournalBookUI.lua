@@ -2302,7 +2302,7 @@ local function FillLabelledMarks()
     -- Side bookmarks reflect explicit pins, just like the icon variants.
     -- All other companions remain accessible through the Companions page.
     local tools = {
-        {title = "Companions", tip = "Your people, their stories and settings.", color = {0.24, 0.16, 0.07}, chosen = state.view == "people",
+        {title = "Companions", tip = "Your people", color = {0.24, 0.16, 0.07}, chosen = state.view == "people",
             action = function() A.OpenBookPeople(state.view == "journal" and state.key and A.People[state.key] and not A.People[state.key].npc and state.key or nil) end},
         {title = "Add someone", tip = "Your target, a groupmate, or a name.", color = {0.24, 0.16, 0.07},
             action = AddSomeone},
@@ -2310,7 +2310,7 @@ local function FillLabelledMarks()
             action = function() if A.RoadMap then A.RoadMap.OpenAtlas(A.SelfPerson and A.SelfPerson(state.owner or SelfOf(state.key))) end end},
         {title = "NPCs", tip = "The NPCs you noted.", color = {0.18, 0.15, 0.12}, chosen = state.view == "npcs", gapBefore = true,
             action = function() state.view = "npcs"; A.RefreshBook() end},
-        {title = "Settings", tip = "Reading, testing variants, and all settings.", color = {0.18, 0.15, 0.12}, chosen = state.view == "settings",
+        {title = "Settings", tip = "All settings", color = {0.18, 0.15, 0.12}, chosen = state.view == "settings",
             action = function() state.view = "settings"; A.RefreshBook() end},
     }
     local count = 0
@@ -2413,12 +2413,12 @@ local function FillBookmarks()
         firstPin = false
     end
     local bottom = {
-        {title = "Companions", tip = "Your people, their stories and settings.", icon = "Interface\\Icons\\Spell_Holy_PrayerOfSpirit", chosen = state.view == "people", utility = true,
+        {title = "Companions", tip = "Your people", icon = "Interface\\Icons\\Spell_Holy_PrayerOfSpirit", chosen = state.view == "people", utility = true,
             action = function() A.OpenBookPeople(state.view == "journal" and state.key and A.People[state.key] and not A.People[state.key].npc and state.key or nil) end},
         {title = "Add someone", tip = "Your target, a groupmate, or a name.", icon = "Interface\\Icons\\INV_Misc_GroupNeedMore", utility = true, action = AddSomeone},
         {title = "NPCs", tip = "The NPCs you noted.", icon = "Interface\\Icons\\INV_Misc_Note_02", chosen = state.view == "npcs", utility = true,
             action = function() state.view = "npcs"; A.RefreshBook() end},
-        {title = "Settings", tip = "Reading, testing variants, and all settings.", icon = "Interface\\Icons\\Trade_Engineering",
+        {title = "Settings", tip = "All settings", icon = "Interface\\Icons\\Trade_Engineering",
             chosen = state.view == "settings", utility = true, action = function() state.view = "settings"; A.RefreshBook() end},
     }
     local count = 0
