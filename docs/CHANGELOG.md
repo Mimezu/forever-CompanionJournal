@@ -1,5 +1,12 @@
 # Companion Journal: changes
 
+## 1.60.2 (2026-12-06)
+
+- Faster login: lore notes are built when first read, in the background.
+- Less work in fights: cheaper checks on health, casts, auras, mouseover and boss kills.
+- Lore notes open faster.
+- Same chapters, same notes.
+
 ## 1.60.1 (2026-12-03)
 
 - Smoother play: a new line in your own journal no longer re-tells the whole book in the background. Finished chapters are kept as intended (the dungeon-run join wrote into the days, so they never matched). About 4x less background work per line.
