@@ -574,12 +574,14 @@ local GATHER_IDS = {[2575] = "mining", [2576] = "mining", [3564] = "mining", [10
     [2366] = "herbs", [2368] = "herbs", [3570] = "herbs", [11993] = "herbs",
     [8613] = "skinning", [8617] = "skinning", [8618] = "skinning", [10768] = "skinning",
     [7620] = "fishing", [7731] = "fishing", [7732] = "fishing", [18248] = "fishing"}
-local function GatherKind(spellID)
+-- (`named`: the spell's name already read as below, when the caller has it)
+local function GatherKind(spellID, named, name)
     if type(spellID) ~= "number" then return nil end
     if GATHER_IDS[spellID] then return GATHER_IDS[spellID] end
-    local name
-    if C_Spell and C_Spell.GetSpellName then name = Text(Ask(C_Spell.GetSpellName, spellID))
-    elseif GetSpellInfo then name = Text(Ask(GetSpellInfo, spellID)) end
+    if not named then
+        if C_Spell and C_Spell.GetSpellName then name = Text(Ask(C_Spell.GetSpellName, spellID))
+        elseif GetSpellInfo then name = Text(Ask(GetSpellInfo, spellID)) end
+    end
     return name and GATHER_NAMES[name] or nil
 end
 local gathered = setmetatable({}, {__mode = "k"}) -- stretch -> kind -> entry
@@ -715,6 +717,8 @@ local CLOSE_SHARE, CLOSE_WAIT, CLOSE_GAP = 0.125, 20, 300
 local lastClose, pendingClose = 0, nil
 local closeFrame = CreateFrame("Frame")
 local function CloseCall()
+    -- (one waiting, or one in the last five minutes: nothing to read)
+    if pendingClose or Now() - lastClose < CLOSE_GAP then return end
     local hp, max = Ask(UnitHealth, "player"), Ask(UnitHealthMax, "player")
     if type(hp) ~= "number" or type(max) ~= "number" or max <= 0 or hp <= 0 then return end
     if hp / max > CLOSE_SHARE or pendingClose or Now() - lastClose < CLOSE_GAP then return end
@@ -1324,8 +1328,16 @@ local function RareSeen(unit)
     local name = Text(Ask(UnitName, unit))
     if name and Ask(UnitIsDeadOrGhost, unit) ~= true then First("rarebeast:" .. name, {d = "rarebeast", z = name, sz = Zone()}) end
 end
+-- (the first one is already kept: read without creating anything)
+local function FoeSeenBefore()
+    local key = A.Me and A.Me()
+    local all = key and type(A.db) == "table" and A.db.characters
+    local mine = type(all) == "table" and all[key]
+    return type(mine) == "table" and type(mine.firsts) == "table" and mine.firsts.foeseen and true or false
+end
 local function FoeSeen(unit)
     RareSeen(unit)
+    if FoeSeenBefore() then return end
     if Ask(UnitIsPlayer, unit) ~= true then return end
     local theirs, mine = Text(Ask(UnitFactionGroup, unit)), Text(Ask(UnitFactionGroup, "player"))
     if not theirs or not mine or theirs == mine or (theirs ~= "Horde" and theirs ~= "Alliance") then return end
@@ -1462,10 +1474,16 @@ events:SetScript("OnEvent", function(_, event, ...)
     elseif event == "UNIT_SPELLCAST_SUCCEEDED" then
         local unit, _, spellID = ...
         if unit ~= "player" or not Public(spellID) then return end
-        local kind = GatherKind(spellID)
+        -- (the name read once: the gathering check reads the newer API's answer alone, the
+        -- hearth and portal checks fall back to the older one)
+        local newer = C_Spell and C_Spell.GetSpellName
+        local newerName = newer and Text(Ask(C_Spell.GetSpellName, spellID))
+        local spellName = newerName or (GetSpellInfo and Text(Ask(GetSpellInfo, spellID)))
+        local gatherName = spellName
+        if newer then gatherName = newerName end
+        local kind = GatherKind(spellID, true, gatherName)
         if kind then Gathered(kind) elseif profession then Crafted(spellID) end
         -- A hearthstone or a portal: a crossing right after it is not a voyage by sea.
-        local spellName = (C_Spell and C_Spell.GetSpellName and Text(Ask(C_Spell.GetSpellName, spellID))) or (GetSpellInfo and Text(Ask(GetSpellInfo, spellID)))
         if spellName and REZ_SPELLS[spellName] then First("rezother", {d = "rezother", n = Text(Ask(UnitName, "target"))}) end
         if spellID == 8690 or spellName == "Hearthstone" then
             travelSpell = {how = "hearth", t = Now()}

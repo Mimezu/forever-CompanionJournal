@@ -347,6 +347,15 @@ local recognized = {}
 function A.Recognize(key)
     local db = A.db
     if not db.peopleRecognize or Shared() or type(db.people[key]) ~= "table" or db.people[key].npc then return nil end
+    -- (none of your other characters knows them: nothing to sort)
+    local mine, anyone = A.Me(), false
+    for charKey, character in pairs(Characters() or {}) do
+        if charKey ~= mine and type(character) == "table" and type(character.people) == "table" and type(character.people[key]) == "table" then
+            anyone = true
+            break
+        end
+    end
+    if not anyone then return nil end
     local best
     local bestRank = 0
     for _, knower in ipairs(A.OtherKnowers(key)) do

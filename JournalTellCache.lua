@@ -247,8 +247,15 @@ local function Finish(current, result)
     if fire then for _, ready in ipairs(current.ready) do pcall(ready) end end
 end
 function Run()
-    -- (none in combat: the book waits for the fight to end)
-    if InCombatLockdown and InCombatLockdown() and not C.SYNC then return end
+    -- (none in combat: the book waits for the fight to end; the frame stops asking every frame
+    -- and starts again when the fight is over, below)
+    if InCombatLockdown and InCombatLockdown() and not C.SYNC then
+        if driver and driver.RegisterEvent and driver.SetScript then
+            driver:SetScript("OnUpdate", nil)
+            pcall(driver.RegisterEvent, driver, "PLAYER_REGEN_ENABLED")
+        end
+        return
+    end
     if not job then Start() end
     local current = job
     if not current then if driver then driver:SetScript("OnUpdate", nil) end; return end
@@ -266,7 +273,16 @@ function Run()
     if coroutine.status(current.co) == "dead" then Finish(current, result) end
 end
 local function Drive()
-    if not driver and CreateFrame then driver = CreateFrame("Frame") end
+    if not driver and CreateFrame then
+        driver = CreateFrame("Frame")
+        if driver and driver.SetScript then
+            driver:SetScript("OnEvent", function(self, event)
+                if event ~= "PLAYER_REGEN_ENABLED" then return end
+                pcall(self.UnregisterEvent, self, "PLAYER_REGEN_ENABLED")
+                if job or #queue > 0 then Drive() end
+            end)
+        end
+    end
     if driver and driver.SetScript and not C.SYNC then
         driver:SetScript("OnUpdate", Run)
     else

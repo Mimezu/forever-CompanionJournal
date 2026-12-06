@@ -236,6 +236,25 @@ local function CampfireAuraIDs()
     end
     return ids
 end
+-- The same test for your own auras, without building the list (every aura change of yours,
+-- in a fight too): any one of the campfire auras is enough, whatever the order.
+local function PlayerAtCampfire()
+    if not C_UnitAuras or not C_UnitAuras.GetUnitAuraBySpellID then return false end
+    for id in pairs(CAMPFIRE_AURAS) do
+        local ok, aura = pcall(C_UnitAuras.GetUnitAuraBySpellID, "player", id)
+        if ok and aura ~= nil and Public(aura) then return true end
+    end
+    local learned = type(FrameGambitDB) == "table" and FrameGambitDB.campfireAuras
+    if type(learned) == "table" then
+        for id in pairs(learned) do
+            if type(id) == "number" and not CAMPFIRE_AURAS[id] then
+                local ok, aura = pcall(C_UnitAuras.GetUnitAuraBySpellID, "player", id)
+                if ok and aura ~= nil and Public(aura) then return true end
+            end
+        end
+    end
+    return false
+end
 local function AtCampfire(unit, ids)
     if not C_UnitAuras or not C_UnitAuras.GetUnitAuraBySpellID then return false end
     for _, id in ipairs(ids) do
@@ -288,7 +307,7 @@ local campfireEvents = CreateFrame("Frame")
 local sitting = false
 local SCAN_TIMES = {3, 15, 30, 45, 57}
 campfireEvents:SetScript("OnEvent", function()
-    local now = AtCampfire("player", CampfireAuraIDs())
+    local now = PlayerAtCampfire()
     if now and not sitting then
         sitting = true
         for _, delay in ipairs(SCAN_TIMES) do

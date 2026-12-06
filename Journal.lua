@@ -428,16 +428,26 @@ function A.UnitRole(unit)
     return ok and Public(role) and ROLES[role] or nil
 end
 -- A boss entry gets the meter a moment after the fight (you, and the one
--- whose journal it is: "them").
+-- whose journal it is: "them"). Every journal written for the same kill reads the
+-- meter in the same frame: it is read once that frame, and each entry keeps its own copy.
+local snapFrame, snapLast
+local function Copy(t)
+    local out = {}
+    for k, v in pairs(t) do out[k] = v end
+    return out
+end
 function A.JournalMeterInto(entry, theirName)
     if type(entry) ~= "table" then return end
     C_Timer.After(1.5, function()
-        local snap = A.MeterSnapshot()
+        local frame = GetTime and GetTime()
+        local snap
+        if frame and frame == snapFrame then snap = snapLast
+        else snap = A.MeterSnapshot(); snapFrame, snapLast = frame, snap end
         if not snap then return end
         entry.n = snap.players
-        if next(snap.me) then entry.me = snap.me end
+        if next(snap.me) then entry.me = Copy(snap.me) end
         local theirs = theirName and snap.byName[ShortName(theirName)]
-        if theirs then entry.them = theirs end
+        if theirs then entry.them = Copy(theirs) end
     end)
 end
 
