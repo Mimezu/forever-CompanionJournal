@@ -40,10 +40,11 @@ local function ValidateRequirements(required, available)
 end
 function A.RegisterLoreDiscovery(policy)
     assert(type(policy) == "table", "Discovery policy required")
-    local available = Copy(facts)
-    for key, fact in pairs(policy.facts or {}) do
-        assert(not available[key], "Duplicate discovery fact: " .. key)
-        available[key] = fact
+    -- (the facts known so far and this policy's own, read in place: no copy per policy)
+    local own = policy.facts or {}
+    local available = setmetatable({}, {__index = function(_, key) return facts[key] or own[key] end})
+    for key, fact in pairs(own) do
+        assert(not facts[key], "Duplicate discovery fact: " .. key)
         for _, stage in ipairs({"presented", "completed"}) do
             for _, qid in ipairs(fact[stage] or {}) do assert(QuestID(qid), "Exact discovery quest ID required") end
         end
@@ -61,7 +62,7 @@ function A.RegisterLoreDiscovery(policy)
             end
         end
     end
-    for key, fact in pairs(policy.facts or {}) do
+    for key, fact in pairs(own) do
         facts[key] = Copy(fact)
         for _, stage in ipairs({"presented", "completed"}) do
             for _, qid in ipairs(fact[stage] or {}) do
