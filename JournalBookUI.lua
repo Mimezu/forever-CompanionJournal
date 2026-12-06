@@ -3680,14 +3680,14 @@ do
         book:SetScript("OnGamePadButtonDown", function(_, button) Press(button) end)
         book:HookScript("OnShow", function()
             local on = PadOn()
-            book:EnableGamePadButton(on)
+            Catch(on)
             if on then state.focus = state.focus or "contents"; ShowFocus() end
         end)
         book:HookScript("OnHide", function()
-            book:EnableGamePadButton(false)
+            Catch(false)
             book.padInPage = nil; book.padEntered = nil
         end)
-        if book:IsShown() then book:EnableGamePadButton(PadOn()) end
+        if book:IsShown() then Catch(PadOn()) end
     end
     for _, name in ipairs({"OpenBook", "OpenBookPeople", "OpenBookSettings"}) do
         local open = A[name]
