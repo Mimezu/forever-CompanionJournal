@@ -6,6 +6,17 @@ local slip, dismiss, current, owner, trail
 function A.LoreNotePages(text, measure, capacity)
     local pages, page = {}, ""
     text = tostring(text or ""):gsub("\r\n", "\n"):gsub("\r", "\n")
+    -- (the whole note as one leaf, joined the way the walk below joins it: when it fits, every
+    -- shorter start of it fits too, and the walk would end with this one leaf)
+    local parts = {}
+    for gap, word in text:gmatch("(%s*)(%S+)") do
+        if #parts > 0 then parts[#parts + 1] = gap:find("\n", 1, true) and gap:gsub("[^\n]", "") or " " end
+        parts[#parts + 1] = word
+    end
+    if #parts > 0 then
+        local whole = table.concat(parts)
+        if measure(whole) <= capacity then return {whole} end
+    end
     for gap, word in text:gmatch("(%s*)(%S+)") do
         -- Keep authored paragraph/line breaks in the measured text. A break
         -- that lands on a page boundary needs no blank rows on the next leaf.
@@ -309,13 +320,16 @@ local function Owner(anchor, context)
     end
     return candidate
 end
-local function ContentLevel(frame)
+local ContentLevel
+-- (the children one by one, without a table per frame: the same walk as ipairs over them)
+local function ChildrenLevel(level, child, ...)
+    if child == nil then return level end
+    if child ~= slip and child ~= dismiss then level = math.max(level, ContentLevel(child)) end
+    return ChildrenLevel(level, ...)
+end
+function ContentLevel(frame)
     local level = frame.GetFrameLevel and frame:GetFrameLevel() or 0
-    if frame.GetChildren then
-        for _, child in ipairs({frame:GetChildren()}) do
-            if child ~= slip and child ~= dismiss then level = math.max(level, ContentLevel(child)) end
-        end
-    end
+    if frame.GetChildren then level = ChildrenLevel(level, frame:GetChildren()) end
     return level
 end
 function A.OpenLoreNote(id, anchor, context)
