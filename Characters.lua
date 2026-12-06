@@ -43,7 +43,8 @@ local function SeedHomeRealm()
     if not all then return end
     local best, bestT
     for key, rec in pairs(all) do
-        local realm = type(key) == "string" and type(rec) == "table" and rec.uniqueName ~= key and key:match("^[^%-]+%-(.+)$")
+        local realm = type(key) == "string" and type(rec) == "table" and rec.uniqueName ~= key and not key:find("#", 1, true)
+            and key:match("^[^%-]+%-(.+)$")
         local t = realm and LastRecord(rec) or 0
         if t > 0 and (not bestT or t > bestT) then best, bestT = realm, t end
     end
@@ -79,6 +80,7 @@ local function FoldBare(name, key)
     if not all or bare == key then return end
     local from, into = all[bare], all[key]
     if type(from) ~= "table" or type(into) ~= "table" or from.name ~= into.name then return end
+    if (from.guid and into.guid and from.guid ~= into.guid) then return end
     if (from.uniqueName and from.uniqueName ~= into.uniqueName) or (from.class and into.class and from.class ~= into.class)
         or (from.race and into.race and from.race ~= into.race) then return end
     Fold(into, from)
@@ -99,7 +101,7 @@ end
 -- Forever: first and last name are unique (the game gives the last name in the realm's place).
 -- The record holds it (uniqueName), so it is found again whatever the realm says, and another
 -- character of the same first name gets a record of his own.
-local myId
+local myId, myGuid
 local function UniqueName(name)
     if not UnitFullName then return nil end
     local ok, _, last = pcall(UnitFullName, "player")
@@ -115,20 +117,57 @@ local function Agrees(rec, name)
     race = okRace and Text(race)
     return not (rec.class and class and rec.class ~= class) and not (rec.race and race and rec.race ~= race)
 end
+-- Owner stamp: each record keeps the GUID of the character it belongs to. A record
+-- stamped with another GUID (copied over by another tool) is never this character's,
+-- and nothing writes into it.
+local function PlayerGUID()
+    if not UnitGUID then return nil end
+    local ok, guid = pcall(UnitGUID, "player")
+    return ok and Text(guid) or nil
+end
+local function Foreign(rec)
+    return type(rec) == "table" and myGuid ~= nil and type(rec.guid) == "string" and rec.guid ~= myGuid
+end
+A.ForeignCharacter = Foreign
+-- This character's own record without a stamp yet: stamped, if what it holds agrees.
+local function Stamp(rec, name)
+    if myGuid and type(rec) == "table" and rec.guid == nil and Agrees(rec, name) then rec.guid = myGuid end
+end
+-- A key of its own when the usual one holds another character's record.
+local function FreeKey(all, base)
+    local own = all[base]
+    if own == nil or (type(own) == "table" and own.guid == myGuid) then return base end
+    for i = 2, 99 do
+        local key = base .. "#" .. i
+        local rec = all[key]
+        if rec == nil or (type(rec) == "table" and rec.guid == myGuid) then return key end
+    end
+    return base .. "#" .. myGuid
+end
 function A.Me()
     if me then return me end
     local ok, name = pcall(UnitName, "player")
     name = ok and Text(name)
     if not name or Unknown(name) or not A.PersonKey then return nil end
     myId = UniqueName(name)
+    myGuid = PlayerGUID()
     local all = A.db and type(A.db.characters) == "table" and A.db.characters
     if myId and all then
+        -- The record stamped with this character's GUID first, then the unique name.
+        local found
         for key, rec in pairs(all) do
-            if type(rec) == "table" and rec.uniqueName == myId then
-                me = key
-                FoldBare(name, key)
-                return me
+            if type(rec) == "table" and rec.uniqueName == myId and myGuid and rec.guid == myGuid then found = key; break end
+        end
+        if not found then
+            for key, rec in pairs(all) do
+                if type(rec) == "table" and rec.uniqueName == myId and not Foreign(rec) then found = key; break end
             end
+        end
+        if found then
+            me = found
+            Stamp(all[found], name)
+            FoldBare(name, found)
+            return me
         end
     end
     if A.HomeRealm and A.HomeRealm() == "" then SeedHomeRealm() end
@@ -140,8 +179,10 @@ function A.Me()
     end
     local rec = all and all[key]
     if myId and type(rec) == "table" and rec.uniqueName ~= myId then
-        if not rec.uniqueName and Agrees(rec, name) then rec.uniqueName = myId else key = myId end
+        if not rec.uniqueName and Agrees(rec, name) and not Foreign(rec) then rec.uniqueName = myId else key = myId end
     end
+    if all and Foreign(all[key]) then key = FreeKey(all, myId or key) end
+    if all then Stamp(all[key], name) end
     me = key
     FoldBare(name, key)
     return me
@@ -164,7 +205,7 @@ function A.MyCharacter(create)
     local mine = all[key]
     if type(mine) ~= "table" then
         if not create then return nil end
-        mine = {people = {}, uniqueName = myId}
+        mine = {people = {}, uniqueName = myId, guid = myGuid}
         all[key] = mine
     end
     mine.people = type(mine.people) == "table" and mine.people or {}
@@ -329,7 +370,19 @@ function A.OtherKnowers(key)
                 earlier = character.earlier}
         end
     end
-    table.sort(out, function(a, b) return a.name < b.name end)
+    -- (two records of the same name, a beta one and the live one: the one with the newest line
+    -- with this person first, so the book opens on the journal that goes on)
+    local function Latest(rel)
+        local journal = type(rel.journal) == "table" and rel.journal
+        local last = journal and journal[#journal]
+        return type(last) == "table" and tonumber(last.t) or 0
+    end
+    table.sort(out, function(a, b)
+        if a.name ~= b.name then return a.name < b.name end
+        local la, lb = Latest(a.rel), Latest(b.rel)
+        if la ~= lb then return la > lb end
+        return a.key < b.key
+    end)
     return out
 end
 -- Who carries over from another character: companions, acquaintances and
@@ -600,7 +653,7 @@ local function Reclaim(all, key, mine)
     local realm = key:match("%-(.+)$")
     local moved = 0
     for otherKey, other in pairs(all) do
-        if otherKey ~= key and type(other) == "table" and otherKey:match("^unknown%-") and otherKey:match("%-(.+)$") == realm
+        if otherKey ~= key and type(other) == "table" and not Foreign(other) and otherKey:match("^unknown%-") and otherKey:match("%-(.+)$") == realm
             and other.name and mine.name and other.name:lower() == mine.name:lower() then
             for personKey, rel in pairs(type(other.people) == "table" and other.people or {}) do
                 Join(mine, personKey, rel); moved = moved + 1

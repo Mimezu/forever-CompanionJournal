@@ -1,5 +1,10 @@
 # Companion Journal: changes
 
+## 1.60.3 (2026-12-06)
+
+- Each character's record carries its owner (the character's GUID). A record copied onto another character by another tool is never taken as theirs: they get a fresh record of their own, and nothing is written into the copy. Existing journals are only stamped, never rewritten.
+- A companion kept by another character opens on that character's live journal: with two records of the same name (the beta Alberich and the live one), the one with the newest line comes first. Mime read Dahlia's 2 beta days instead of Alberich's book.
+
 ## 1.60.2 (2026-12-06)
 
 - Faster login: lore notes are built when first read, in the background.
