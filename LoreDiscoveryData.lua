@@ -1594,7 +1594,7 @@ do
         "The Scarlet Crusade is a human religious army formed amid Lordaeron's destruction by the Scourge. Its members claim the Holy Light's authority in a war to purge the undead from their homeland. The old Scarlet Monastery in Tirisfal has become one of its fortresses.\n\nRaleigh the Devout, a former member, describes innocent outsiders tortured as suspected plague carriers. The Crusade hunts Forsaken as well as Scourge, and living travelers can be condemned regardless of allegiance. Its forces extend through Hearthglen, Tyr's Hand and the Scarlet Bastion in Stratholme.",
         V .. " #1052, #1053, #6144 and #6145", {"dungeon:scarlet-monastery","npc:whitemane","dungeon:stratholme"}, {demon,doubt})
     -- Retain historical dreadlord lore without an edge identifying today's commander.
-    local varimathras = A.GetLoreNote("npc:varimathras")
+    local varimathras = A.CuratedLoreNote("npc:varimathras")
     if varimathras then
         notes["npc:varimathras"] = Rule(varimathras.body, varimathras.sources[1], {"npc:sylvanas","place:undercity"}, {demon})
         notes["npc:varimathras"].public.sources=varimathras.sources

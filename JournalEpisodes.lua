@@ -293,6 +293,11 @@ end
 -- background telling, where it may pause): the stories, the boss names' forms.
 function E.WarmIndexes()
     E.indexMayPause = true
+    -- (the lore notes the boss pronouns read, built here rather than while the addon loads)
+    if A.WarmLoreNotes then
+        local okNotes, errNotes = (A.TellPcall or pcall)(A.WarmLoreNotes)
+        if not okNotes then E.indexMayPause = false; error(errNotes, 0) end
+    end
     local ok, err = (A.TellPcall or pcall)(StoryIndex, A.Lore)
     E.indexMayPause = false
     if not ok then error(err, 0) end

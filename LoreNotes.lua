@@ -2402,55 +2402,98 @@ local function Setting(data, pack)
     local region = data.zone and pack.zones and pack.zones[data.zone]
     return data.setting or (region and region.setting) or pack.setting or "Classic / Forever"
 end
-local function Import()
+-- The packs' notes are built one zone, quest or stage at a time, in the order the packs, then
+-- their zones, quests and stages sort. Any caller carries on from where the last one stopped:
+-- the background telling builds them ahead and may pause between steps (A.WarmLoreNotes), and
+-- a note asked for meanwhile finishes the rest at once. Nothing is built while the addon loads.
+local importQueue, importAt, importCursor = {}, 1, nil
+local IMPORT_PHASES = {"zones", "quests", "questIDs"}
+local function ImportItem(phase, packID, pack, key)
+    if phase == "zones" then
+        local zone = key
+        local data = pack.zones[zone]
+        local summary = data.noteSummary
+        if not summary and reviewedZones[packID] and type(data.sight) == "table" then
+            local lines = {}
+            for i = 1, math.min(2, #data.sight) do lines[#lines + 1] = data.sight[i] end
+            summary = table.concat(lines, " ")
+        end
+        if type(summary) == "string" and not aliases.p[Normalize(zone)] then
+            local sources = Sources(data.source, pack.sources)
+            sources[#sources + 1] = "Story pack " .. packID .. ": " .. zone .. " (regional context)"
+            Add({id = "region:" .. Encode(zone), title = zone, kind = cities[zone] and "City" or "Region", body = summary,
+                sources = sources, coverage = "regional", pack = packID, related = regionalRelated[zone],
+                setting = Setting(data, pack)}, zoneAliases[zone])
+        end
+    elseif phase == "quests" then
+        local title = key
+        local data = pack.quests[title]
+        local summary = Setup(data)
+        if summary then
+            Add({id = "quest-title:" .. Encode(packID .. ":" .. title), title = title, kind = "Quest",
+                body = summary, sources = Sources(data.noteSources or data.source, pack.sources), coverage = "questTitle",
+                pack = packID, zone = data.zone, setting = Setting(data, pack),
+                contextLabel = "Background to the recorded quest"})
+        end
+    else
+        local qid = key
+        local data = pack.questIDs[qid]
+        local summary = Setup(data)
+        if type(qid) == "number" and qid > 0 and qid == math.floor(qid) and type(data.title) == "string" and summary then
+            local id = "quest:" .. string.format("%.0f", qid)
+            -- Exact stages never become aliases: old title-only history
+            -- must use an explicitly authored conservative title entry.
+            entries[id] = {id = id, title = Plain(data.title), kind = "Quest", body = Plain(summary),
+                sources = Sources(data.noteSources or data.source, pack.sources), coverage = "questID", qid = qid,
+                setting = Setting(data, pack), pack = packID, zone = data.zone,
+                contextLabel = "Background to this quest stage"}
+            if #entries[id].sources == 0 then entries[id] = nil end
+        end
+    end
+end
+-- The next item to build, with the cursor moved past it; nil when every pack is built.
+local function ImportNext()
+    while importAt <= #importQueue do
+        local packID = importQueue[importAt]
+        local pack = A.Lore.storyPacks[packID]
+        local c = importCursor
+        if not c or c.packID ~= packID then
+            c = {packID = packID, pack = pack, phase = 0, keys = {}, i = 1}
+            importCursor = c
+        end
+        if c.i <= #c.keys then
+            local key = c.keys[c.i]
+            c.i = c.i + 1
+            return IMPORT_PHASES[c.phase], packID, pack, key
+        end
+        c.phase = c.phase + 1
+        if c.phase > #IMPORT_PHASES then
+            importAt, importCursor = importAt + 1, nil
+        else
+            c.keys, c.i = Keys(pack[IMPORT_PHASES[c.phase]]), 1
+        end
+    end
+    return nil
+end
+local function Import(pause)
     local packs = A.Lore and A.Lore.storyPacks or {}
     for _, packID in ipairs(Keys(packs)) do
         if not loadedPacks[packID] then
             loadedPacks[packID] = true
-            local pack = packs[packID]
-            for _, zone in ipairs(Keys(pack.zones)) do
-                local data = pack.zones[zone]
-                local summary = data.noteSummary
-                if not summary and reviewedZones[packID] and type(data.sight) == "table" then
-                    local lines = {}
-                    for i = 1, math.min(2, #data.sight) do lines[#lines + 1] = data.sight[i] end
-                    summary = table.concat(lines, " ")
-                end
-                if type(summary) == "string" and not aliases.p[Normalize(zone)] then
-                    local sources = Sources(data.source, pack.sources)
-                    sources[#sources + 1] = "Story pack " .. packID .. ": " .. zone .. " (regional context)"
-                    Add({id = "region:" .. Encode(zone), title = zone, kind = cities[zone] and "City" or "Region", body = summary,
-                        sources = sources, coverage = "regional", pack = packID, related = regionalRelated[zone],
-                        setting = Setting(data, pack)}, zoneAliases[zone])
-                end
-            end
-            for _, title in ipairs(Keys(pack.quests)) do
-                local data = pack.quests[title]
-                local summary = Setup(data)
-                if summary then
-                    Add({id = "quest-title:" .. Encode(packID .. ":" .. title), title = title, kind = "Quest",
-                        body = summary, sources = Sources(data.noteSources or data.source, pack.sources), coverage = "questTitle",
-                        pack = packID, zone = data.zone, setting = Setting(data, pack),
-                        contextLabel = "Background to the recorded quest"})
-                end
-            end
-            for _, qid in ipairs(Keys(pack.questIDs)) do
-                local data = pack.questIDs[qid]
-                local summary = Setup(data)
-                if type(qid) == "number" and qid > 0 and qid == math.floor(qid) and type(data.title) == "string" and summary then
-                    local id = "quest:" .. string.format("%.0f", qid)
-                    -- Exact stages never become aliases: old title-only history
-                    -- must use an explicitly authored conservative title entry.
-                    entries[id] = {id = id, title = Plain(data.title), kind = "Quest", body = Plain(summary),
-                        sources = Sources(data.noteSources or data.source, pack.sources), coverage = "questID", qid = qid,
-                        setting = Setting(data, pack), pack = packID, zone = data.zone,
-                        contextLabel = "Background to this quest stage"}
-                    if #entries[id].sources == 0 then entries[id] = nil end
-                end
-            end
+            importQueue[#importQueue + 1] = packID
         end
     end
+    local steps = 0
+    while true do
+        local phase, packID, pack, key = ImportNext()
+        if not phase then return end
+        ImportItem(phase, packID, pack, key)
+        steps = steps + 1
+        if pause and steps % 32 == 0 and A.TellStep then A.TellStep() end
+    end
 end
+-- (the background telling, before its tellers: E.WarmIndexes, where it may pause)
+function A.WarmLoreNotes() Import(true) end
 
 -- Independently reviewed world reference notes from blind reader audits.
 Curated("region:49726f6e666f726765",
@@ -6086,6 +6129,12 @@ function A.GetLoreNote(id)
     if type(id) ~= "string" or not id:match("^[%w:%-]+$") then return nil end
     Import()
     return entries[id]
+end
+-- A hand-written note, without building the story packs' notes (the discovery data reads
+-- one while the addon loads; the packs' notes wait until a note is first asked for).
+function A.CuratedLoreNote(id)
+    local entry = entries[id]
+    return entry and entry.coverage == "curated" and entry or nil
 end
 function A.LoreNoteLink(text, id)
     if not A.GetLoreNote(id) or type(text) ~= "string" then return text end
