@@ -3151,9 +3151,9 @@ function T.OwnTold(charKey)
     if not ok then return nil end
     local told = {}
     for dayKey, list in pairs(capture) do
-        for _, line in ipairs(list) do
-            told[dayKey] = (told[dayKey] and (told[dayKey] .. " ") or "") .. PlainOf(line)
-        end
+        local parts = {}
+        for _, line in ipairs(list) do parts[#parts + 1] = PlainOf(line) end
+        if #parts > 0 then told[dayKey] = table.concat(parts, " ") end
     end
     ownCache = {[key] = told}
     return told

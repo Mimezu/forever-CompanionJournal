@@ -106,8 +106,9 @@ function M.Stays(piece)
     while i <= #pts do
         local sx, sy, n, j = pts[i].x, pts[i].y, 1, i
         while j < #pts do
-            local mid = {x = sx / n, y = sy / n}
-            if Yd(pts[j + 1], mid) > STAY_RADIUS then break end
+            -- (the run's middle as two numbers: the same sum as Yd(pts[j + 1], {x = sx / n, y = sy / n}))
+            local a, mx, my = pts[j + 1], sx / n, sy / n
+            if math.sqrt(((a.x - mx) * w) ^ 2 + ((a.y - my) * h) ^ 2) > STAY_RADIUS then break end
             j = j + 1; sx, sy, n = sx + pts[j].x, sy + pts[j].y, n + 1
         end
         -- (the time spent: from the run's first point to the step after its last)

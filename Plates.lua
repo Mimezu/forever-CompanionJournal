@@ -28,12 +28,13 @@ local function Tint(person, unit, name)
     local mode = A.IconColorMode("people", person)
     if mode == "class" then
         local color = A.UnitClassColor(unit)
-        if color then return color end
+        if color then return color[1], color[2], color[3] end
     elseif mode == "name" and name.GetTextColor then
         local ok, r, g, b = pcall(name.GetTextColor, name)
-        if ok and Public(r) and Public(g) and Public(b) and type(r) == "number" then return {r, g, b} end
+        if ok and Public(r) and Public(g) and Public(b) and type(r) == "number" then return r, g, b end
     end
-    return A.IconColor("people", person)
+    local color = A.IconColor("people", person)
+    return color[1], color[2], color[3]
 end
 
 local function Lookup(unit)
@@ -72,8 +73,7 @@ local function Update(unit)
     local size = tonumber(person.iconSize) or A.DefaultIconSize(person)
     local path = A.GlyphPath(glyph)
     if texture.path ~= path then texture.path = path; texture:SetTexture(path) end
-    local tint = Tint(person, unit, name)
-    texture:SetVertexColor(tint[1], tint[2], tint[3])
+    texture:SetVertexColor(Tint(person, unit, name))
     texture:SetSize(size, size)
     texture:ClearAllPoints()
     if db.peopleIconPosition == "right" then texture:SetPoint("LEFT", name, "RIGHT", 3, 0)
